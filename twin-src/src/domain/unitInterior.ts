@@ -16,6 +16,24 @@ export interface UnitPlan {
   walls: Rect[];
   windows: Rect[];
   grid: { cell: number; rows: string[] };
+  /** 방 나누기 결과 (추정): 거실 = 창 있는 가장 큰 나무 바닥 공간, 방 = 나머지 창 있는 나무 바닥 공간 */
+  rooms: PlanRoom[];
+  /** windows와 같은 순서: 그 창이 속한 방(0 = 없음)과 바깥 방향 단위벡터 [u, v] */
+  windowInfo: { room: number; normal: [number, number] | null }[];
+  /** 평면 외곽선 (u, v) */
+  outline: [number, number][];
+  /** 방 번호 격자 ('0' = 없음, '1'.. = 방 id) */
+  roomGrid: string[];
+}
+
+export type RoomKind = '거실' | '방' | '발코니' | '기타';
+export interface PlanRoom {
+  id: number;
+  kind: RoomKind;
+  name: string;
+  area: number;
+  center: [number, number];
+  windows: number[];
 }
 
 /** 반자 높이(바닥~천장) — 추정 (2010년대 국내 아파트 일반값) */
@@ -38,6 +56,7 @@ export const INTERIOR_ASSUMPTIONS = [
   `평면: 분양 사이트 세대정보 확장형 평면도 (전 세대 확장형 — 사용자 확인). 치수 표기 없음`,
   `축척: 기본형 평면의 전용 영역을 공고문 전용면적에 맞춰 주택형별로 구한 값의 평균 ${plans.pxPerM.toFixed(1)} px/m (주택형 간 ±${(plans.scaleSpread * 100).toFixed(1)}%)`,
   '벽·창: 평면도의 검은 벽, 벽 사이의 밝은 틈을 자동 추출 — 일부 창 누락·오검출 가능. 문은 열린 틈으로 표현',
+  '방 이름(거실·방1…): 평면도에 실 이름이 없어 문 자리로 공간을 나누고 바닥 재질·창·넓이로 추정',
   `높이: 반자 ${CEILING_HEIGHT} m, 창 ${WINDOW_SILL}~${WINDOW_HEAD} m 가정 (평면도에 입면 정보 없음)`,
   '배치: 평면도 아래쪽(거실 쪽 창)을 세대 향(추정) 쪽 외벽 중앙에 맞춤. 좌우 대칭(반전) 여부는 미확인',
 ];
@@ -54,6 +73,10 @@ export function mirrorPlan(p: UnitPlan): UnitPlan {
     walls: p.walls.map(m),
     windows: p.windows.map(m),
     grid: { cell: p.grid.cell, rows: p.grid.rows.map((r) => [...r].reverse().join('')) },
+    windowInfo: p.windowInfo.map((w) => ({ room: w.room, normal: w.normal && [-w.normal[0], w.normal[1]] })),
+    rooms: p.rooms.map((r) => ({ ...r, center: [-r.center[0], r.center[1]] })),
+    outline: p.outline.map(([u, v]) => [-u, v] as [number, number]).reverse(),
+    roomGrid: p.roomGrid.map((r) => [...r].reverse().join('')),
   };
 }
 
@@ -123,4 +146,9 @@ export function worldToPlan(fr: InteriorFrame, x: number, z: number): [number, n
   const dx = x - fr.origin[0];
   const dz = z - fr.origin[1];
   return [dx * fr.uDir[0] + dz * fr.uDir[1], dx * fr.vDir[0] + dz * fr.vDir[1]];
+}
+
+/** 평면 방향 벡터 → 장면 수평 방향 */
+export function planDirToWorld(fr: InteriorFrame, du: number, dv: number): XZ {
+  return [du * fr.uDir[0] + dv * fr.vDir[0], du * fr.uDir[1] + dv * fr.vDir[1]];
 }

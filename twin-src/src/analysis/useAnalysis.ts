@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALL_UNITS, unitKey, type UnitRef } from '../domain/model';
+import type { RoomSunBatch } from './roomSun';
 import type { SunBatch, ViewBatch } from './unitAnalysis';
 
 export const UNIT_INDEX = new Map(ALL_UNITS.map((u, i) => [unitKey(u), i]));
@@ -7,6 +8,8 @@ export const unitIndex = (r: UnitRef) => UNIT_INDEX.get(unitKey(r)) ?? -1;
 
 export interface AnalysisState {
   sun: SunBatch | null;
+  /** 방별 일조 (평면도 창 기준, Phase 5) — sun과 같은 날짜 */
+  rooms: RoomSunBatch | null;
   view: ViewBatch | null;
   /** 요청한 날짜의 일조 결과를 기다리는 중 */
   pending: boolean;
@@ -16,6 +19,7 @@ export interface AnalysisState {
 export function useAnalysis(ymd: string, enabled: boolean): AnalysisState {
   const worker = useRef<Worker | null>(null);
   const [sun, setSun] = useState<SunBatch | null>(null);
+  const [rooms, setRooms] = useState<RoomSunBatch | null>(null);
   const [view, setView] = useState<ViewBatch | null>(null);
   const [requested, setRequested] = useState<string | null>(null);
 
@@ -23,9 +27,11 @@ export function useAnalysis(ymd: string, enabled: boolean): AnalysisState {
     if (!enabled) return;
     if (!worker.current) {
       const w = new Worker(new URL('./analysis.worker.ts', import.meta.url), { type: 'module' });
-      w.onmessage = (e: MessageEvent<{ kind: 'sun'; sun: SunBatch } | { kind: 'view'; view: ViewBatch }>) => {
-        if (e.data.kind === 'sun') setSun(e.data.sun);
-        else setView(e.data.view);
+      w.onmessage = (e: MessageEvent<{ kind: 'sun'; sun: SunBatch; rooms: RoomSunBatch } | { kind: 'view'; view: ViewBatch }>) => {
+        if (e.data.kind === 'sun') {
+          setSun(e.data.sun);
+          setRooms(e.data.rooms);
+        } else setView(e.data.view);
       };
       worker.current = w;
     }
@@ -37,5 +43,5 @@ export function useAnalysis(ymd: string, enabled: boolean): AnalysisState {
 
   useEffect(() => () => worker.current?.terminate(), []);
 
-  return { sun, view, pending: enabled && sun?.ymd !== ymd };
+  return { sun, rooms, view, pending: enabled && sun?.ymd !== ymd };
 }

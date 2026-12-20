@@ -33,9 +33,21 @@ export function makePrism(id: string, poly: XZ[], h: number): Prism {
 
 const EPS = 1e-6;
 
+function insidePoly(x: number, z: number, poly: XZ[]): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i];
+    const [xj, zj] = poly[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+
 /**
  * 원점 o에서 방향 d(정규화, d.y ≥ 0)로 나가는 광선이 처음 닿는 벽까지의 거리. 없으면 Infinity.
  * d.y ≥ 0 이면 바깥에서 출발한 광선은 지붕면으로 들어갈 수 없으므로 옆벽만 검사하면 된다.
+ * 원점이 어떤 건물 외곽선 안(그 높이 아래)에 있으면 — 평면도 창 위치가 OSM 외곽선 안쪽에 놓이는 경우 —
+ * 그 건물에서 처음 나가는 벽은 무시하고, 다시 들어가는 벽(ㄱ자 동의 다른 날개 등)부터 막힘으로 본다.
  */
 export function firstHit(o: V3, d: V3, prisms: Prism[], maxDist = Infinity): number {
   const dx = d[0];
@@ -57,6 +69,8 @@ export function firstHit(o: V3, d: V3, prisms: Prism[], maxDist = Infinity): num
     if (tEnter >= best) continue;
     if (o[1] + tEnter * d[1] > p.h) continue; // 원에 들어설 때 이미 지붕보다 높음 (광선은 위로만 감)
     const poly = p.poly;
+    const fromInside = o[1] < p.h && insidePoly(o[0], o[2], poly);
+    let ts: number[] | null = fromInside ? [] : null;
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i];
       const b = poly[(i + 1) % poly.length];
@@ -72,9 +86,22 @@ export function firstHit(o: V3, d: V3, prisms: Prism[], maxDist = Infinity): num
       if (s < 0 || s > 1) continue;
       const y = o[1] + t * d[1];
       if (y < 0 || y > p.h) continue;
+      if (ts) {
+        ts.push(t);
+        continue;
+      }
       best = t;
       hit = true;
     }
+    if (ts && ts.length >= 2) {
+      // 정렬했을 때 0번 = 나감, 1번 = 다시 들어감
+      ts.sort((a, b) => a - b);
+      if (ts[1] < best) {
+        best = ts[1];
+        hit = true;
+      }
+    }
+    ts = null;
   }
   return hit ? best : Infinity;
 }

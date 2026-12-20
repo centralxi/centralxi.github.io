@@ -1,19 +1,25 @@
 import { ASSUMPTIONS, REFERENCE } from '../analysis/unitAnalysis';
+import { INTERIOR_ASSUMPTIONS } from '../domain/unitInterior';
 import { SUN_BINS, VIEW_BINS } from '../analysis/scales';
 import type { AnalysisState } from '../analysis/useAnalysis';
 
 export function AnalysisLegend({ mode, date, analysis }: { mode: 'sun' | 'view'; date: string; analysis: AnalysisState }) {
   const bins = mode === 'sun' ? SUN_BINS : VIEW_BINS;
-  const sun = analysis.sun;
-  const ready = mode === 'sun' ? sun && !analysis.pending : analysis.view;
+  const rooms = analysis.rooms;
+  const ready = mode === 'sun' ? rooms && !analysis.pending : analysis.view;
   let meets = 0;
-  if (sun) for (let i = 0; i < sun.valid.length; i++) if (sun.continuous[i] >= REFERENCE.continuousMin || sun.total[i] >= REFERENCE.totalMin) meets++;
+  const n = rooms ? rooms.living.length : 0;
+  if (rooms)
+    for (let i = 0; i < n; i++) {
+      const k = rooms.living[i];
+      if (k >= 0 && (rooms.continuous[k] >= REFERENCE.continuousMin || rooms.total[k] >= REFERENCE.totalMin)) meets++;
+    }
   return (
     <section className="panel legend" aria-label="분석 범례">
       <h3>
         {mode === 'sun' ? `일조 · ${date}` : '조망 · 정면 ±60° 평균 시야 거리'} <span className="badge estimated">추정</span>
       </h3>
-      {mode === 'sun' && <div className="small muted">09~15시 중 가장 긴 연속 일조</div>}
+      {mode === 'sun' && <div className="small muted">거실 창(평면도 위치) 기준, 09~15시 중 가장 긴 연속 일조</div>}
       <ul>
         {bins.map((b) => (
           <li key={b.label}>
@@ -27,16 +33,20 @@ export function AnalysisLegend({ mode, date, analysis }: { mode: 'sun' | 'view';
         </li>
       </ul>
       {!ready && <div className="small">계산 중…</div>}
-      {mode === 'sun' && sun && !analysis.pending && (
+      {mode === 'sun' && rooms && !analysis.pending && (
         <div className="small">
-          참고 기준 충족 {meets.toLocaleString()} / {sun.valid.length.toLocaleString()}세대
+          거실 참고 기준 충족 {meets.toLocaleString()} / {n.toLocaleString()}세대
           <div className="muted">{REFERENCE.label}</div>
         </div>
       )}
       <details className="small">
         <summary>계산 가정</summary>
         <ul className="assumptions">
-          {ASSUMPTIONS.map((a) => (
+          {ASSUMPTIONS.filter((a) => !a.startsWith('창 위치')).map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+          <li>창 위치: 주택형 평면도의 창을 세대 위치·향에 놓은 것, 창 가운데 높이(바닥 + 1.35 m). 좌우 반전은 미확인이라 평면도 방향 그대로 계산</li>
+          {INTERIOR_ASSUMPTIONS.filter((a) => a.startsWith('축척') || a.startsWith('방 이름')).map((a) => (
             <li key={a}>{a}</li>
           ))}
         </ul>

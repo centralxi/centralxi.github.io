@@ -3,6 +3,7 @@ import { findUnit, placeUnit, type Dong, type UnitRef } from '../domain/model';
 import { dir8 } from '../domain/unitGeometry';
 import { REFERENCE, SUN_SLOTS, SUN_START_MIN, SUN_STEP_MIN, VIEW_RANGE } from '../analysis/unitAnalysis';
 import { unitIndex, type AnalysisState } from '../analysis/useAnalysis';
+import { analyzedRooms } from '../analysis/roomSun';
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}` : `${min}분`);
 
@@ -31,22 +32,42 @@ function SunStrip({ slots, minutes }: { slots: Uint8Array; minutes: number }) {
 
 function UnitAnalysis({ unit, analysis, date, minutes }: { unit: UnitRef; analysis: AnalysisState; date: string; minutes: number }) {
   const i = unitIndex(unit);
-  const { sun, view } = analysis;
+  const { sun, view, rooms } = analysis;
+  const u = findUnit(unit);
+  const roomList = u ? analyzedRooms(u.type) : [];
   const est = <span className="badge estimated">추정</span>;
   return (
     <>
       <dt>일조 {est}</dt>
       <dd>
-        {sun && !analysis.pending && sun.valid[i] ? (
+        {rooms && !analysis.pending && i >= 0 ? (
           <>
-            <div>
-              연속 {hm(sun.continuous[i])} <span className="muted small">(09~15시)</span> · 총 {hm(sun.total[i])}{' '}
-              <span className="muted small">(08~16시)</span>
-            </div>
-            <SunStrip slots={sun.slots.subarray(i * SUN_SLOTS, (i + 1) * SUN_SLOTS)} minutes={minutes} />
-            <div className="small">
-              {sun.continuous[i] >= REFERENCE.continuousMin || sun.total[i] >= REFERENCE.totalMin ? '참고 기준 충족' : '참고 기준 미달'}{' '}
-              <span className="muted">· {date} 기준</span>
+            <table className="room-sun">
+              <tbody>
+                {roomList.map((r, n) => {
+                  const k = rooms.offsets[i] + n;
+                  const ok = rooms.continuous[k] >= REFERENCE.continuousMin || rooms.total[k] >= REFERENCE.totalMin;
+                  return (
+                    <tr key={r.id}>
+                      <th>
+                        {r.name}
+                        <div className="muted">{r.area.toFixed(0)}㎡</div>
+                      </th>
+                      <td>
+                        <div>
+                          연속 {hm(rooms.continuous[k])} · 총 {hm(rooms.total[k])}
+                          {r.kind === '거실' && <span className={`small ${ok ? '' : 'warn'}`}> · {ok ? '기준 충족' : '기준 미달'}</span>}
+                        </div>
+                        <SunStrip slots={rooms.slots.subarray(k * SUN_SLOTS, (k + 1) * SUN_SLOTS)} minutes={minutes} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <div className="small muted">
+              평면도의 창 위치 기준(방 이름은 추정), {date}. 연속 = 09~15시, 총 = 08~16시. 참고 기준은 거실에 적용
+              {sun && sun.valid[i] ? ` · 외벽 한 점 기준(Phase 3): 연속 ${hm(sun.continuous[i])}` : ''}
             </div>
           </>
         ) : (

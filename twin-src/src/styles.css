@@ -120,3 +120,10 @@ button.primary:disabled { opacity: 0.5; }
 .interior-panel { position: absolute; top: 12px; right: 12px; width: 290px; padding: 10px 14px; z-index: 20; max-height: calc(100vh - 170px); overflow: auto; }
 .interior-panel h2 { font-size: 16px; margin: 0; }
 .minimap { display: block; margin: 8px 0; cursor: crosshair; border: 1px solid #ddd; border-radius: 4px; background: #fff; }
+
+.room-sun { width: 100%; border-collapse: collapse; margin: 2px 0 4px; }
+.room-sun th { text-align: left; font-weight: 600; font-size: 12px; width: 64px; vertical-align: top; padding: 3px 4px 3px 0; }
+.room-sun td { font-size: 12px; padding: 3px 0; border-top: 1px solid #f1d9cf; }
+.room-sun tr:first-child td { border-top: 0; }
+.warn { color: #b03a2e; }
+.room-label { font-size: 9px; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 2.5px; }

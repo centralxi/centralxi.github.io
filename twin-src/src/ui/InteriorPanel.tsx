@@ -9,9 +9,12 @@ export function InteriorPanel({
   title,
   onMirror,
   onExit,
+  roomSun,
 }: {
   view: InteriorView;
   title: string;
+  /** 방 id → 연속 일조(분), 아직 계산 전이면 null */
+  roomSun: Map<number, number> | null;
   onMirror: () => void;
   onExit: () => void;
 }) {
@@ -69,10 +72,30 @@ export function InteriorPanel({
           preserveAspectRatio="none"
           transform={mirrored ? `translate(${W} 0) scale(-1 1)` : undefined}
         />
+        {plan.rooms
+          .filter((r) => r.kind === '거실' || r.kind === '방')
+          .map((r) => {
+            const m = roomSun?.get(r.id);
+            return (
+              <text key={r.id} className="room-label" x={(r.center[0] + plan.width / 2) * s} y={H - r.center[1] * s} textAnchor="middle">
+                <tspan x={(r.center[0] + plan.width / 2) * s}>{r.name}</tspan>
+                {m !== undefined && (
+                  <tspan x={(r.center[0] + plan.width / 2) * s} dy="1.1em" fill={m >= 120 ? '#b8590f' : '#4a5568'}>
+                    ☀ {Math.floor(m / 60)}:{String(m % 60).padStart(2, '0')}
+                  </tspan>
+                )}
+              </text>
+            );
+          })}
         <g ref={marker}>
           <path d="M0,-11 L6,4 L0,1 L-6,4 Z" fill="#e8441f" stroke="#fff" strokeWidth={1.2} />
         </g>
       </svg>
+      {roomSun && (
+        <p className="small muted">
+          ☀ = 그 날짜 09~15시 연속 일조 (평면도 창 기준 추정{mirrored ? ', 좌우 반전 전 방향으로 계산한 값' : ''})
+        </p>
+      )}
       <p className="small">드래그: 둘러보기 · W A S D / ↑↓: 걷기 · ←→: 돌기 · Shift: 빠르게 · 미니맵 클릭: 이동</p>
       <label className="small">
         <input type="checkbox" checked={mirrored} onChange={onMirror} /> 좌우 반전 <span className="badge unknown">미확인</span>

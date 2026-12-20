@@ -19,6 +19,7 @@ from scipy import ndimage as ndi
 
 sys.path.insert(0, os.path.dirname(__file__))
 from unit_plan_scale import TYPES, panel_masks  # noqa: E402
+from plan_rooms import analyze, to_grid  # noqa: E402
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
 SRC = ROOT + "/twin-src"
@@ -152,19 +153,15 @@ def main():
             block = walls.copy()
             for wx0, wy0, wx1, wy1 in win_px:
                 block[wy0:wy1, wx0:wx1] = True
-            free = (sil & ~block)[y0:y1, x0:x1]
+            free_px = (sil & ~block)[y0:y1, x0:x1]
             cell = scale * GRID
-            nu, nv = int(np.ceil(free.shape[1] / cell)), int(np.ceil(free.shape[0] / cell))
-            rows = []
-            for j in range(nv):  # j = 0 이 아래 가장자리
-                py1 = free.shape[0] - int(round(j * cell))
-                py0 = max(0, free.shape[0] - int(round((j + 1) * cell)))
-                row = ""
-                for i in range(nu):
-                    px0, px1 = int(round(i * cell)), min(free.shape[1], int(round((i + 1) * cell)))
-                    blk = free[py0:py1, px0:px1]
-                    row += "1" if blk.size and blk.all() else "0"
-                rows.append(row)
+            free = to_grid(free_px, cell, "all") > 0.5
+            rows = ["".join("1" if c else "0" for c in row) for row in free]
+            sil_g = to_grid(sil[y0:y1, x0:x1], cell, "mean") > 0.5
+            ca = a[y0:y1, x0:x1]
+            wood_px = (ca[..., 0] - ca[..., 2] > 35) & (ca[..., 0] > ca[..., 1]) & (ca[..., 1] > ca[..., 2]) & (ca.mean(2) > 110)
+            wood = to_grid(wood_px, cell, "mean")
+            rooms, win_info, poly, room_rows = analyze(free, sil_g, wood, win, W, GRID)
             fname = f"plans/{t}_{variant}.jpg"
             Image.fromarray(a[y0:y1, x0:x1].astype(np.uint8)).save(SRC + "/public/" + fname, quality=88)
             out["types"][t][variant] = {
@@ -176,8 +173,14 @@ def main():
                 "walls": wall_rects,
                 "windows": win,
                 "grid": {"cell": GRID, "rows": rows},
+                "rooms": rooms,
+                "windowInfo": [{"room": w["room"], "normal": w["normal"]} for w in win_info],
+                "outline": poly,
+                "roomGrid": room_rows,
             }
             print(f"{t} {variant}: {W:.2f} x {H:.2f} m, 벽 {len(wall_rects)}개 사각형, 창 {len(win)}개")
+            for r in rooms:
+                print(f"   {r['name']}: {r['area']}㎡, 창 {len(r['windows'])}개")
     json.dump(out, open(SRC + "/src/data/unit_plans.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(f"공통 축척 {scale:.2f} px/m (주택형별 ±{spread * 100:.1f}%)")
 

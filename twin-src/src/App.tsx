@@ -82,11 +82,13 @@ export default function App() {
   const analysisMode = viewMode === 'sun' || viewMode === 'view';
   const analysis = useAnalysis(date, analysisMode || selectedUnit !== null);
   const unitColor = useMemo<UnitColorFn | null>(() => {
-    if (viewMode === 'sun' && analysis.sun && !analysis.pending) {
-      const s = analysis.sun;
+    if (viewMode === 'sun' && analysis.rooms && !analysis.pending) {
+      // 거실 창 기준 연속 일조 (평면도 창 위치, Phase 5)
+      const r = analysis.rooms;
       return (d, ho) => {
         const i = unitIndex({ dong: d, ho });
-        return i >= 0 && s.valid[i] ? binColor(SUN_BINS, s.continuous[i]) : null;
+        const k = i >= 0 ? r.living[i] : -1;
+        return k >= 0 ? binColor(SUN_BINS, r.continuous[k]) : null;
       };
     }
     if (viewMode === 'view' && analysis.view) {
@@ -115,7 +117,7 @@ export default function App() {
       />
       <header className="panel title">
         <h1>위례자연앤센트럴자이 3D 디지털 트윈</h1>
-        <span className="muted small">Phase 4 · 데이터 확인 상태 표기</span>
+        <span className="muted small">Phase 5 · 데이터 확인 상태 표기</span>
         <div className="layers">
           <span className="seg" role="radiogroup" aria-label="보기">
             <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} role="radio" aria-checked={viewMode === 'mass'}>
@@ -153,6 +155,14 @@ export default function App() {
           title={`${DONG_BY_ID.get(inside.unit.dong)!.registerName.value ?? ''} ${inside.unit.ho}호 내부`}
           onMirror={() => setInside((s) => s && { ...s, mirrored: !s.mirrored })}
           onExit={() => setInside(null)}
+          roomSun={(() => {
+            const r = analysis.rooms;
+            const i = unitIndex(inside.unit);
+            if (!r || analysis.pending || i < 0) return null;
+            const m = new Map<number, number>();
+            for (let k = r.offsets[i]; k < r.offsets[i + 1]; k++) m.set(r.roomId[k], r.continuous[k]);
+            return m;
+          })()}
         />
       ) : (
       <InfoPanel
