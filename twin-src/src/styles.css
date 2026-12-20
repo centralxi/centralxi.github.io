@@ -83,3 +83,11 @@ button.link { border: 0; background: none; color: #1d5fa8; text-decoration: unde
   .info { top: auto; bottom: 150px; right: 12px; left: 12px; width: auto; max-height: 40%; }
   .time { bottom: 26px; }
 }
+
+.unit-grid .grid-head { font-size: 10px; color: #777; font-weight: normal; text-align: center; }
+.unit-grid td.reg, .unit-grid th.reg { background: none; color: #555; white-space: nowrap; padding-left: 4px; text-align: right; width: 48px; }
+.unit-grid td.reg.match, .unit-grid td.reg.partial { color: #22652b; }
+.unit-grid td.reg.mismatch { color: #b03a2e; font-weight: 700; }
+.check-ok { background: #e9f6ea; border-left: 3px solid #4a9b55; padding: 6px 8px; margin: 6px 0; }
+.facility-list { margin: 4px 0; padding-left: 18px; columns: 2; }
+.info h3 { margin-top: 12px; }

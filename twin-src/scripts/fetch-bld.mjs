@@ -53,14 +53,23 @@ async function fetchAll(op) {
 
 const fetchedAt = new Date().toISOString();
 const day = fetchedAt.slice(0, 10);
-const out = {
+const meta = {
   source: '국토교통부_건축HUB_건축물대장정보 서비스 (data.go.kr 15134735)',
   endpoint: ENDPOINT,
   query: SITE,
   fetchedAt,
-  recapTitle: await fetchAll('getBrRecapTitleInfo'),
-  title: await fetchAll('getBrTitleInfo'),
 };
-const file = join(root, `data/raw/bld_changgok504_${day}.json`);
+// 인자: title(기본) = 총괄표제부+표제부, flr = 층별개요
+const kind = process.argv[2] ?? 'title';
+let out, file;
+if (kind === 'flr') {
+  out = { ...meta, floors: await fetchAll('getBrFlrOulnInfo') };
+  file = join(root, `data/raw/bld_flr_changgok504_${day}.json`);
+  console.log(`층별개요 ${out.floors.length}건`);
+} else {
+  out = { ...meta, recapTitle: await fetchAll('getBrRecapTitleInfo'), title: await fetchAll('getBrTitleInfo') };
+  file = join(root, `data/raw/bld_changgok504_${day}.json`);
+  console.log(`총괄표제부 ${out.recapTitle.length}건, 표제부 ${out.title.length}건`);
+}
 writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
-console.log(`총괄표제부 ${out.recapTitle.length}건, 표제부 ${out.title.length}건 → ${file}`);
+console.log(`→ ${file}`);

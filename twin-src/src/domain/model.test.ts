@@ -85,3 +85,38 @@ describe('OSM 외곽선', () => {
     expect(DONGS.find((d) => d.id === 111)!.notes.length).toBe(1);
   });
 });
+
+describe('건축물대장 층별개요 ↔ 배치도 층별 구성', () => {
+  it('2층 이상 모든 층이 일치 또는 빈 칸 수 일치 (불일치 0)', () => {
+    for (const d of DONGS) {
+      const bad = d.floorChecks.filter((c) => c.verdict === 'mismatch' || c.verdict === 'unknown');
+      expect(bad, d.registerName.value!).toEqual([]);
+    }
+  });
+
+  it('세대가 꽉 찬 층은 기준층과 면적 차이 1㎡ 이내', () => {
+    const full = DONGS.flatMap((d) => d.floorChecks.filter((c) => c.verdict === 'match'));
+    expect(full.length).toBeGreaterThan(250);
+    for (const c of full) expect(Math.abs(c.extra!)).toBeLessThanOrEqual(1);
+  });
+
+  it('부분층: 3208동 2층(2세대), 3218동 2층(3세대)', () => {
+    const at = (id: number, f: number) => DONGS.find((d) => d.id === id)!.floorChecks[f - 1];
+    expect(at(108, 2)).toMatchObject({ verdict: 'partial', unitCount: 2 });
+    expect(at(118, 2)).toMatchObject({ verdict: 'partial', unitCount: 3 });
+  });
+
+  it('전사가 틀리면 잡아낸다 (3201동 5층에 가상 빈 칸)', async () => {
+    const { checkFloors } = await import('./floorCheck');
+    const { DONG_LAYOUTS } = await import('../data/dongs');
+    const bld = (await import('../data/bld.json')).default as { dongs: Record<string, { floorsAbove: { no: number; area: number }[] }> };
+    const l = DONG_LAYOUTS.find((x) => x.dong === 101)!;
+    const broken = { ...l, lines: [{ ...l.lines[0], from: 6 }, ...l.lines.slice(1)] };
+    const v = checkFloors(broken, bld.dongs['101'].floorsAbove);
+    expect(v.filter((c) => c.verdict === 'mismatch').map((c) => c.floor)).toEqual([2, 3, 4, 5]);
+  });
+
+  it('지하층 수가 표제부 지하층수와 일치', () => {
+    for (const d of DONGS) expect(d.registerFloorsBelow.length, d.name).toBe(d.basementFloors.value);
+  });
+});

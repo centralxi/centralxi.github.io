@@ -3,6 +3,7 @@ import osm from '../data/osm.json';
 import bld from '../data/bld.json';
 import { DONG_LAYOUTS, type DongLayout, type UnitType } from '../data/dongs';
 import type { Field } from '../data/provenance';
+import { checkFloors, type FloorCheck } from './floorCheck';
 import { centroid, createProjection, openRing, polygonArea, type LatLon } from '../geo/projection';
 
 /** 건축물대장 높이가 없을 때만 쓰는 층고 가정(m) */
@@ -11,6 +12,11 @@ export const ASSUMED_FLOOR_HEIGHT = 2.9;
 type BldDong = (typeof bld.dongs)['101'];
 const BLD_DONGS = bld.dongs as Record<string, BldDong>;
 export const COMPLEX_REGISTER = bld.recap;
+
+/** 동 밖에 따로 등록된 지상 부대·복리시설 (대장 층별개요). 어느 동 저층에 있는지는 대장에 없다. */
+export const REGISTER_FACILITIES_GROUND = bld.facilityFloors.filter(
+  (f) => f.floor === '1층' && f.area >= 50 && f.building !== '상가동',
+);
 
 export type XZ = [number, number];
 
@@ -37,6 +43,10 @@ export interface Dong {
   registerUnitCount: Field<number>;
   registerArchArea: Field<number>; // 건축면적(㎡)
   registerPk: string | null; // 건축물대장 관리번호
+  /** 층별개요 대조 결과 (지상층) */
+  floorChecks: FloorCheck[];
+  /** 지하층 면적(대장, 지하계단실) */
+  registerFloorsBelow: { no: number; area: number }[];
   osmId: string;
   footprintLonLat: XZ[]; // [lon, lat], 닫힘점 제외
   footprint: XZ[]; // 로컬 [x, z] m
@@ -100,6 +110,9 @@ function buildDong(layout: DongLayout): Dong {
   if (r && r.grndFlrCnt !== layout.topFloor) {
     notes.push(`건축물대장 지상층수(${r.grndFlrCnt})와 배치도 최고층(${layout.topFloor})이 다름`);
   }
+  const floorChecks = checkFloors(layout, r?.floorsAbove);
+  const bad = floorChecks.filter((c) => c.verdict === 'mismatch').map((c) => `${c.floor}층`);
+  if (bad.length) notes.push(`건축물대장 층별 면적과 배치도 세대 구성이 맞지 않는 층: ${bad.join(', ')}`);
   if (r && r.hhldCnt !== units.length) {
     notes.push(`건축물대장 세대수(${r.hhldCnt})와 배치도 세대수(${units.length})가 다름`);
   }
@@ -124,6 +137,8 @@ function buildDong(layout: DongLayout): Dong {
     registerUnitCount: fromReg(r?.hhldCnt),
     registerArchArea: fromReg(r?.archArea),
     registerPk: r?.mgmBldrgstPk ?? null,
+    floorChecks,
+    registerFloorsBelow: r?.floorsBelow ?? [],
     osmId: o.osmId,
     footprintLonLat: openRing(o.ring as XZ[]),
     footprint,

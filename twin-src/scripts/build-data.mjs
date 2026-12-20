@@ -119,6 +119,23 @@ for (const t of bld.title) {
   };
 }
 if (Object.keys(dongTitles).length !== 19) throw new Error('건축물대장 표제부에서 19개 동을 찾지 못했습니다');
+
+// 층별개요: 아파트 동의 지상·지하 층별 면적, 그 밖의 건축물(부속시설) 층별 용도
+const flr = JSON.parse(readFileSync(join(root, 'data/raw/bld_flr_changgok504_2026-12-20.json'), 'utf8'));
+for (const [id, t] of Object.entries(dongTitles)) {
+  const rows = flr.floors.filter((f) => f.dongNm.trim() === t.dongNm);
+  const sum = (gb) => {
+    const m = new Map();
+    for (const r of rows.filter((r) => r.flrGbCdNm === gb)) m.set(r.flrNo, (m.get(r.flrNo) ?? 0) + r.area);
+    return [...m].sort((a, b) => a[0] - b[0]).map(([no, area]) => ({ no, area: Math.round(area * 100) / 100 }));
+  };
+  dongTitles[id].floorsAbove = sum('지상');
+  dongTitles[id].floorsBelow = sum('지하');
+  dongTitles[id].floorPurposes = [...new Set(rows.map((r) => `${r.flrGbCdNm}:${r.etcPurps.trim()}`))];
+}
+const facilityFloors = flr.floors
+  .filter((f) => !/^32\d\d동$/.test(f.dongNm.trim()))
+  .map((f) => ({ building: f.dongNm.trim(), floor: f.flrNoNm.trim(), purpose: f.etcPurps.trim(), area: f.area }));
 const others = bld.title
   .filter((t) => !/^32\d\d동$/.test(t.dongNm.trim()))
   .map((t) => ({ dongNm: t.dongNm.trim(), mainAtch: t.mainAtchGbCdNm, grndFlrCnt: t.grndFlrCnt, ugrndFlrCnt: t.ugrndFlrCnt, heit: t.heit }));
@@ -126,13 +143,14 @@ writeFileSync(
   BLD_OUT,
   JSON.stringify(
     {
-      generatedFrom: 'data/raw/bld_changgok504_2026-12-20.json',
+      generatedFrom: ['data/raw/bld_changgok504_2026-12-20.json', 'data/raw/bld_flr_changgok504_2026-12-20.json'],
       source: bld.source,
       fetchedAt: bld.fetchedAt,
       license: '공공데이터포털 이용허락범위 제한 없음',
       recap: pickRecap(recap),
       dongs: dongTitles,
       others,
+      facilityFloors,
     },
     null,
     1,

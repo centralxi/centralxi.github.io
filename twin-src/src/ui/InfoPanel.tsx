@@ -1,6 +1,9 @@
 import { UNIT_TYPES, type UnitType } from '../data/dongs';
 import type { Dong } from '../domain/model';
-import { ALL_UNITS, COMPLEX_REGISTER as R, DONGS } from '../domain/model';
+import { ALL_UNITS, COMPLEX_REGISTER as R, DONGS, REGISTER_FACILITIES_GROUND } from '../domain/model';
+import { VERDICT_LABEL, type FloorVerdict } from '../domain/floorCheck';
+
+const VERDICT_MARK: Record<FloorVerdict, string> = { match: '✓', partial: '✓', ground: '–', mismatch: '✗', unknown: '?' };
 import { FieldValue, sourceText } from './FieldValue';
 
 function UnitGrid({ dong }: { dong: Dong }) {
@@ -8,8 +11,20 @@ function UnitGrid({ dong }: { dong: Dong }) {
   const floors = Array.from({ length: top }, (_, i) => top - i);
   const unitAt = new Map(dong.units.map((u) => [`${u.floor}-${u.line}`, u]));
   const nonRes = new Map(dong.nonResidential.map((n) => [`${n.floor}-${n.line}`, n]));
+  const check = new Map(dong.floorChecks.map((c) => [c.floor, c]));
   return (
     <table className="unit-grid">
+      <thead>
+        <tr>
+          <th />
+          <th colSpan={dong.lines.length} className="grid-head">
+            호수 (배치도)
+          </th>
+          <th className="grid-head reg" title="건축물대장 층별개요 지상층 면적(㎡)과 세대 구성 대조">
+            대장㎡
+          </th>
+        </tr>
+      </thead>
       <tbody>
         {floors.map((f) => (
           <tr key={f}>
@@ -30,6 +45,18 @@ function UnitGrid({ dong }: { dong: Dong }) {
                 </td>
               );
             })}
+            {(() => {
+              const c = check.get(f);
+              if (!c) return <td className="reg" />;
+              const tip =
+                `${VERDICT_LABEL[c.verdict]} · 대장 ${c.registerArea ?? '—'}㎡ / 세대 공급면적 합 ${c.unitSupplyArea}㎡` +
+                (c.extra !== null && f !== dong.topFloor.value ? ` / 기준층 대비 ${c.extra >= 0 ? '+' : ''}${c.extra}㎡` : '');
+              return (
+                <td className={`reg ${c.verdict}`} title={tip}>
+                  {c.registerArea !== null ? Math.round(c.registerArea) : '—'} {VERDICT_MARK[c.verdict]}
+                </td>
+              );
+            })()}
           </tr>
         ))}
         <tr className="types">
@@ -39,9 +66,29 @@ function UnitGrid({ dong }: { dong: Dong }) {
               {l.type}
             </td>
           ))}
+          <td className="reg" />
         </tr>
       </tbody>
     </table>
+  );
+}
+
+function FloorCheckSummary({ dong }: { dong: Dong }) {
+  const cs = dong.floorChecks;
+  if (!cs.length || cs.every((c) => c.verdict === 'unknown')) return null;
+  const bad = cs.filter((c) => c.verdict === 'mismatch');
+  const partial = cs.filter((c) => c.verdict === 'partial');
+  return (
+    <p className={`small ${bad.length ? 'note' : 'check-ok'}`}>
+      {bad.length ? (
+        <>⚠ 건축물대장 층별 면적과 맞지 않는 층: {bad.map((c) => `${c.floor}층`).join(', ')}</>
+      ) : (
+        <>
+          ✓ 2~{dong.topFloor.value}층 세대 구성이 건축물대장 층별 면적과 일치
+          {partial.length > 0 && <> (빈 칸이 있는 {partial.map((c) => `${c.floor}층`).join('·')} 포함)</>}. 1층은 동 세대수로 확인.
+        </>
+      )}
+    </p>
   );
 }
 
@@ -75,6 +122,17 @@ export function InfoPanel({ dong, onClose }: { dong: Dong | null; onClose: () =>
           <dd>{ymd(R.useAprDay)}</dd>
         </dl>
         <p className="small muted">출처: 건축물대장 총괄표제부. 단지명은 대장상 "{R.bldNm}".</p>
+        <h3>지상 부대·복리시설 (대장 층별개요)</h3>
+        <ul className="small facility-list">
+          {REGISTER_FACILITIES_GROUND.map((f) => (
+            <li key={f.building + f.purpose}>
+              {f.purpose} <span className="muted">{Math.round(f.area)}㎡</span>
+            </li>
+          ))}
+        </ul>
+        <p className="small muted">
+          별도 건축물로 등록되어 있으며, 어느 동 저층에 있는지는 대장에 없습니다(배치도의 보육시설·게스트하우스 표기와 명칭만 대응).
+        </p>
         <p className="muted small">건물을 클릭하면 동별 정보를 볼 수 있습니다.</p>
       </aside>
     );
@@ -138,9 +196,10 @@ export function InfoPanel({ dong, onClose }: { dong: Dong | null; onClose: () =>
         </p>
       ))}
       <h3>동호수 구성</h3>
+      <FloorCheckSummary dong={dong} />
       <UnitGrid dong={dong} />
       <p className="small muted">
-        출처: 층수·높이 건축물대장 표제부, 라인·주택형 동호수 배치도(분양 자료). 라인 번호는 호수 끝자리이며, 건물 내 실제 라인 위치는 아직 3D에 반영하지 않았습니다.{' '}
+        출처: 층수·높이 건축물대장 표제부, 층별 면적 건축물대장 층별개요, 라인·주택형 동호수 배치도(분양 자료). 라인 번호는 호수 끝자리이며, 건물 내 실제 라인 위치는 아직 3D에 반영하지 않았습니다.{' '}
         <a href={`https://www.openstreetmap.org/${dong.osmId}`} target="_blank" rel="noreferrer">
           OSM {dong.osmId}
         </a>

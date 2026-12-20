@@ -6,13 +6,13 @@
 
 export type UnitType = '51' | '59A' | '59B' | '74' | '84';
 
-export const UNIT_TYPES: Record<UnitType, { exclusiveArea: number; label: string; color: string }> = {
-  // 전용면적(㎡): 입주자모집공고 공급내역표
-  '51': { exclusiveArea: 51.89, label: '51㎡', color: '#f5a623' },
-  '59A': { exclusiveArea: 59.83, label: '59㎡A', color: '#9b7fc8' },
-  '59B': { exclusiveArea: 59.95, label: '59㎡B', color: '#e9709a' },
-  '74': { exclusiveArea: 74.99, label: '74㎡', color: '#9ccc4a' },
-  '84': { exclusiveArea: 84.94, label: '84㎡', color: '#2b9bd8' },
+export const UNIT_TYPES: Record<UnitType, { exclusiveArea: number; supplyArea: number; label: string; color: string }> = {
+  // 전용면적·공급면적(전용+주거공용, ㎡): 입주자모집공고 공급내역표
+  '51': { exclusiveArea: 51.89, supplyArea: 75.22, label: '51㎡', color: '#f5a623' },
+  '59A': { exclusiveArea: 59.83, supplyArea: 83.92, label: '59㎡A', color: '#9b7fc8' },
+  '59B': { exclusiveArea: 59.95, supplyArea: 84.49, label: '59㎡B', color: '#e9709a' },
+  '74': { exclusiveArea: 74.99, supplyArea: 98.79, label: '74㎡', color: '#9ccc4a' },
+  '84': { exclusiveArea: 84.94, supplyArea: 112.17, label: '84㎡', color: '#2b9bd8' },
 };
 
 /** 공고문 공급내역표의 주택형별 공급세대수 (검증 기준값) */
