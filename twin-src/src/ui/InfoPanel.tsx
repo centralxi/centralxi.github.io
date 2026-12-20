@@ -1,12 +1,13 @@
 import { UNIT_TYPES, type UnitType } from '../data/dongs';
-import type { Dong } from '../domain/model';
+import { findUnit, placeUnit, type Dong, type UnitRef } from '../domain/model';
+import { dir8 } from '../domain/unitGeometry';
 import { ALL_UNITS, COMPLEX_REGISTER as R, DONGS, REGISTER_FACILITIES_GROUND } from '../domain/model';
 import { VERDICT_LABEL, type FloorVerdict } from '../domain/floorCheck';
 
 const VERDICT_MARK: Record<FloorVerdict, string> = { match: '✓', partial: '✓', ground: '–', mismatch: '✗', unknown: '?' };
 import { FieldValue, sourceText } from './FieldValue';
 
-function UnitGrid({ dong }: { dong: Dong }) {
+function UnitGrid({ dong, selectedHo, onPick }: { dong: Dong; selectedHo: number | null; onPick: (ho: number) => void }) {
   const top = dong.topFloor.value ?? 0;
   const floors = Array.from({ length: top }, (_, i) => top - i);
   const unitAt = new Map(dong.units.map((u) => [`${u.floor}-${u.line}`, u]));
@@ -34,7 +35,13 @@ function UnitGrid({ dong }: { dong: Dong }) {
               const u = unitAt.get(key);
               if (u)
                 return (
-                  <td key={key} style={{ background: UNIT_TYPES[u.type].color }} title={`${u.ho}호 · ${UNIT_TYPES[u.type].label}`}>
+                  <td
+                    key={key}
+                    className={`unit${u.ho === selectedHo ? ' sel' : ''}`}
+                    style={{ background: u.ho === selectedHo ? undefined : UNIT_TYPES[u.type].color }}
+                    title={`${u.ho}호 · ${UNIT_TYPES[u.type].label}`}
+                    onClick={() => onPick(u.ho)}
+                  >
                     {u.ho}
                   </td>
                 );
@@ -95,7 +102,64 @@ function FloorCheckSummary({ dong }: { dong: Dong }) {
 const ymd = (s: string) => (s.trim().length === 8 ? `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6)}` : '—');
 const VB = () => <span className="badge verified">확인</span>;
 
-export function InfoPanel({ dong, onClose }: { dong: Dong | null; onClose: () => void }) {
+function UnitCard({ dong, unit }: { dong: Dong; unit: UnitRef }) {
+  const u = findUnit(unit);
+  if (!u) return null;
+  const t = UNIT_TYPES[u.type];
+  const p = placeUnit(dong, u.floor, u.line);
+  const cell = p?.cell;
+  return (
+    <section className="unit-card">
+      <h3>
+        {dong.registerName.value ?? dong.name} {u.ho}호
+      </h3>
+      <dl>
+        <dt>주택형</dt>
+        <dd>
+          <span className="chip" style={{ background: t.color }}>
+            {t.label}
+          </span>{' '}
+          <VB />
+        </dd>
+        <dt>면적</dt>
+        <dd>
+          전용 {t.exclusiveArea}㎡ · 공급 {t.supplyArea}㎡ <VB />
+          <div className="small muted">입주자모집공고 공급내역표</div>
+        </dd>
+        <dt>층·라인</dt>
+        <dd>
+          {u.floor}층 / {dong.topFloor.value}층 · {u.line}라인 <VB />
+        </dd>
+        <dt>바닥 높이</dt>
+        <dd>
+          {p ? `${p.yBottom.toFixed(1)}~${p.yTop.toFixed(1)} m` : '—'} <span className="badge estimated">추정</span>
+          <div className="small muted">{dong.floorHeight.source}</div>
+        </dd>
+        <dt>향</dt>
+        <dd>
+          {cell?.aspect.value != null ? `${dir8(cell.aspect.value)} (${cell.aspect.value}°)` : '—'}{' '}
+          <span className={`badge ${cell?.aspect.status ?? 'unknown'}`}>{cell?.aspect.status === 'estimated' ? '추정' : '미확인'}</span>
+          {cell && <div className="small muted">{cell.aspect.source}</div>}
+        </dd>
+      </dl>
+      <p className="small muted">
+        3D의 세대 위치는 단지 배치도의 라인 번호 위치로 동 외곽선을 나눈 추정 영역입니다(코어·계단실 포함, 실제 세대 경계 아님).
+      </p>
+    </section>
+  );
+}
+
+export function InfoPanel({
+  dong,
+  unit,
+  onSelectUnit,
+  onClose,
+}: {
+  dong: Dong | null;
+  unit: UnitRef | null;
+  onSelectUnit: (u: UnitRef) => void;
+  onClose: () => void;
+}) {
   if (!dong) {
     return (
       <aside className="panel info">
@@ -145,6 +209,7 @@ export function InfoPanel({ dong, onClose }: { dong: Dong | null; onClose: () =>
       <h2>
         {dong.registerName.value ?? dong.name} <span className="muted small">분양 당시 {dong.name}</span>
       </h2>
+      {unit && unit.dong === dong.id && <UnitCard dong={dong} unit={unit} />}
       <dl>
         <dt>최고층</dt>
         <dd>
@@ -197,7 +262,11 @@ export function InfoPanel({ dong, onClose }: { dong: Dong | null; onClose: () =>
       ))}
       <h3>동호수 구성</h3>
       <FloorCheckSummary dong={dong} />
-      <UnitGrid dong={dong} />
+      <UnitGrid
+        dong={dong}
+        selectedHo={unit?.dong === dong.id ? unit.ho : null}
+        onPick={(ho) => onSelectUnit({ dong: dong.id, ho })}
+      />
       <p className="small muted">
         출처: 층수·높이 건축물대장 표제부, 층별 면적 건축물대장 층별개요, 라인·주택형 동호수 배치도(분양 자료). 라인 번호는 호수 끝자리이며, 건물 내 실제 라인 위치는 아직 3D에 반영하지 않았습니다.{' '}
         <a href={`https://www.openstreetmap.org/${dong.osmId}`} target="_blank" rel="noreferrer">

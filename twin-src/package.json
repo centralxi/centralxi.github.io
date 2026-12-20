@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "fetch:bld": "node scripts/fetch-bld.mjs",
-    "fetch:flr": "node scripts/fetch-bld.mjs flr"
+    "fetch:flr": "node scripts/fetch-bld.mjs flr",
+    "lines": "node scripts/export-layout.mjs && python -I scripts/extract_siteplan_digits.py ../images/wj_arrange_img.jpg data/raw/siteplan_digits.json && python -I scripts/assign_siteplan_lines.py"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

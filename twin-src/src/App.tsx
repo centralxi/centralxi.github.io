@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DONG_BY_ID, ORIGIN } from './domain/model';
+import { DONG_BY_ID, ORIGIN, type UnitRef } from './domain/model';
 import { LAYERS } from './scene/layers';
-import { Viewer } from './scene/Viewer';
+import { Viewer, type ViewMode } from './scene/Viewer';
 import { dateToKstMinutes, dayTimes, KST_OFFSET_MIN, kstToDate, sunState } from './sun/sun';
 import { InfoPanel } from './ui/InfoPanel';
 import { SourcesDialog } from './ui/SourcesDialog';
 import { TimeControls } from './ui/TimeControls';
+import { UnitSearch } from './ui/UnitSearch';
 
 function todayKst(): string {
   return new Date(Date.now() + KST_OFFSET_MIN * 60000).toISOString().slice(0, 10);
@@ -24,6 +25,17 @@ export default function App() {
   });
   const [playing, setPlaying] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [selectedUnit, setSelectedUnit] = useState<UnitRef | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('mass');
+  const selectDong = (id: number | null) => {
+    setSelected(id);
+    setSelectedUnit(null);
+  };
+  const selectUnit = (u: UnitRef) => {
+    setSelected(u.dong);
+    setSelectedUnit(u);
+    setViewMode('units');
+  };
   const [showSources, setShowSources] = useState(false);
   const [layersOn, setLayersOn] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, l.defaultOn])));
 
@@ -47,11 +59,27 @@ export default function App() {
 
   return (
     <div className="app">
-      <Viewer sun={sun} selectedDong={selected} onSelect={setSelected} layersOn={layersOn} />
+      <Viewer
+        sun={sun}
+        selectedDong={selected}
+        onSelect={selectDong}
+        selectedUnit={selectedUnit}
+        onSelectUnit={selectUnit}
+        viewMode={viewMode}
+        layersOn={layersOn}
+      />
       <header className="panel title">
         <h1>위례자연앤센트럴자이 3D 디지털 트윈</h1>
-        <span className="muted small">Phase 1 · 데이터 확인 상태 표기</span>
+        <span className="muted small">Phase 2 · 데이터 확인 상태 표기</span>
         <div className="layers">
+          <span className="seg" role="radiogroup" aria-label="보기">
+            <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} role="radio" aria-checked={viewMode === 'mass'}>
+              동
+            </button>
+            <button className={viewMode === 'units' ? 'active' : ''} onClick={() => setViewMode('units')} role="radio" aria-checked={viewMode === 'units'}>
+              세대
+            </button>
+          </span>
           {LAYERS.map((l) => (
             <label key={l.id}>
               <input
@@ -66,8 +94,9 @@ export default function App() {
             데이터 출처
           </button>
         </div>
+        <UnitSearch onFound={selectUnit} />
       </header>
-      <InfoPanel dong={dong} onClose={() => setSelected(null)} />
+      <InfoPanel dong={dong} unit={selectedUnit} onSelectUnit={selectUnit} onClose={() => selectDong(null)} />
       <TimeControls
         date={date}
         minutes={Math.floor(minutes)}

@@ -4,6 +4,7 @@ import bld from '../data/bld.json';
 import { DONG_LAYOUTS, type DongLayout, type UnitType } from '../data/dongs';
 import type { Field } from '../data/provenance';
 import { checkFloors, type FloorCheck } from './floorCheck';
+import { lineCellsFor, type LineCell } from './unitGeometry';
 import { centroid, createProjection, openRing, polygonArea, type LatLon } from '../geo/projection';
 
 /** 건축물대장 높이가 없을 때만 쓰는 층고 가정(m) */
@@ -47,6 +48,10 @@ export interface Dong {
   floorChecks: FloorCheck[];
   /** 지하층 면적(대장, 지하계단실) */
   registerFloorsBelow: { no: number; area: number }[];
+  /** 라인별 평면 영역 (단지 배치도 라인 위치 기반 추정) */
+  cells: LineCell[] | null;
+  /** 균등 층고 = 높이 ÷ 지상층수 (추정) */
+  floorHeight: Field<number>;
   osmId: string;
   footprintLonLat: XZ[]; // [lon, lat], 닫힘점 제외
   footprint: XZ[]; // 로컬 [x, z] m
@@ -139,6 +144,12 @@ function buildDong(layout: DongLayout): Dong {
     registerPk: r?.mgmBldrgstPk ?? null,
     floorChecks,
     registerFloorsBelow: r?.floorsBelow ?? [],
+    cells: lineCellsFor(layout.dong, footprint),
+    floorHeight: {
+      value: Math.round(((height.value ?? 0) / layout.topFloor) * 1000) / 1000,
+      status: 'estimated',
+      source: '건축물대장 높이 ÷ 지상층수 (균등 층고 가정, 옥상 파라펫 포함)',
+    },
     osmId: o.osmId,
     footprintLonLat: openRing(o.ring as XZ[]),
     footprint,
@@ -175,4 +186,43 @@ export function countByType(units: Unit[]): Record<UnitType, number> {
   const r = { '51': 0, '59A': 0, '59B': 0, '74': 0, '84': 0 } as Record<UnitType, number>;
   for (const u of units) r[u.type]++;
   return r;
+}
+
+// ── 호수 조회 ─────────────────────────────────────────────────────────────
+export interface UnitRef {
+  dong: number;
+  ho: number;
+}
+
+export const unitKey = (u: UnitRef) => `${u.dong}-${u.ho}`;
+const UNIT_INDEX = new Map(ALL_UNITS.map((u) => [unitKey(u), u]));
+export const findUnit = (r: UnitRef): Unit | undefined => UNIT_INDEX.get(unitKey(r));
+
+/**
+ * "3201-1501", "3201동 1501호", "101동 1501", "101 1501" 형식의 호수 문자열을 해석한다.
+ * 동 번호는 대장 명칭(3201~3219)과 분양 당시 번호(101~119) 모두 받는다.
+ */
+export function parseUnitQuery(q: string): UnitRef | null {
+  const m = /^\s*(\d{3,4})\s*(?:동)?\s*[-\s]?\s*(\d{3,4})\s*(?:호)?\s*$/.exec(q);
+  if (!m) return null;
+  let dong = Number(m[1]);
+  if (dong >= 3201 && dong <= 3219) dong = 100 + (dong - 3200);
+  const ho = Number(m[2]);
+  return DONG_BY_ID.has(dong) ? { dong, ho } : null;
+}
+
+export interface UnitPlacement {
+  cell: LineCell;
+  yBottom: number;
+  yTop: number;
+  /** 세대 중심 (로컬 x, 높이 y, z) — 조망·일조 분석의 기준점 후보 */
+  center: [number, number, number];
+}
+
+export function placeUnit(dong: Dong, floor: number, line: number): UnitPlacement | null {
+  const cell = dong.cells?.find((c) => c.line === line);
+  const h = dong.floorHeight.value;
+  if (!cell || !h || cell.polygon.length < 3) return null;
+  const yBottom = (floor - 1) * h;
+  return { cell, yBottom, yTop: yBottom + h, center: [cell.center[0], yBottom + h / 2, cell.center[1]] };
 }

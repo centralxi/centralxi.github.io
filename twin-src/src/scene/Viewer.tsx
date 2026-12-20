@@ -3,17 +3,25 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { COMPLEX_BOUNDARY, DONGS, DONG_BY_ID } from '../domain/model';
+import { COMPLEX_BOUNDARY, DONGS, DONG_BY_ID, findUnit, placeUnit, type UnitRef } from '../domain/model';
 import type { SunState } from '../sun/sun';
 import { DongMesh } from './DongMesh';
 import { useOutlineGeometry } from './Extruded';
 import { LAYERS } from './layers';
 import { SunLight } from './SunLight';
+import { UnitCells } from './UnitCells';
+
+export type ViewMode = 'mass' | 'units';
+
+const UNIT_VIEW_DISTANCE = 140; // m
 
 interface Props {
   sun: SunState;
   selectedDong: number | null;
   onSelect: (id: number | null) => void;
+  selectedUnit: UnitRef | null;
+  onSelectUnit: (u: UnitRef) => void;
+  viewMode: ViewMode;
   layersOn: Record<string, boolean>;
 }
 
@@ -60,30 +68,45 @@ function NorthArrow() {
   );
 }
 
-/** 선택한 동으로 회전 중심을 부드럽게 이동 */
-function FocusRig({ selectedDong }: { selectedDong: number | null }) {
+/** 선택한 동(또는 호수)으로 회전 중심을 부드럽게 이동 */
+function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null; selectedUnit: UnitRef | null }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const goal = useRef(new THREE.Vector3());
   const moving = useRef(false);
+  const desiredDistance = useRef<number | null>(null);
 
   useEffect(() => {
     const d = selectedDong ? DONG_BY_ID.get(selectedDong) : null;
-    goal.current.set(d ? d.center[0] : 0, d ? (d.height.value ?? 0) / 2 : 0, d ? d.center[1] : 0);
+    const u = selectedUnit ? findUnit(selectedUnit) : undefined;
+    const p = u && d ? placeUnit(d, u.floor, u.line) : null;
+    desiredDistance.current = p ? UNIT_VIEW_DISTANCE : null;
+    if (p) goal.current.set(...p.center);
+    else goal.current.set(d ? d.center[0] : 0, d ? (d.height.value ?? 0) / 2 : 0, d ? d.center[1] : 0);
     moving.current = true;
-  }, [selectedDong]);
+  }, [selectedDong, selectedUnit]);
 
   useFrame((state, dt) => {
     const c = controls.current;
     if (!c || !moving.current) return;
+    const k = 1 - Math.exp(-dt * 5);
     const delta = goal.current.clone().sub(c.target);
-    if (delta.length() < 0.05) {
-      moving.current = false;
-      return;
-    }
-    const step = delta.multiplyScalar(1 - Math.exp(-dt * 5));
+    const step = delta.multiplyScalar(k);
     c.target.add(step);
     state.camera.position.add(step);
+    // 호수 선택 시 너무 멀면 다가간다
+    let zoomDone = true;
+    const want = desiredDistance.current;
+    if (want !== null) {
+      const off = state.camera.position.clone().sub(c.target);
+      const dist = off.length();
+      if (dist > want + 0.5) {
+        off.setLength(dist + (want - dist) * k);
+        state.camera.position.copy(c.target).add(off);
+        zoomDone = false;
+      }
+    }
     c.update();
+    if (goal.current.distanceTo(c.target) < 0.05 && zoomDone) moving.current = false;
   });
 
   return (
@@ -99,7 +122,7 @@ function FocusRig({ selectedDong }: { selectedDong: number | null }) {
   );
 }
 
-export function Viewer({ sun, selectedDong, onSelect, layersOn }: Props) {
+export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, layersOn }: Props) {
   return (
     <Canvas
       shadows
@@ -110,13 +133,20 @@ export function Viewer({ sun, selectedDong, onSelect, layersOn }: Props) {
       <SunLight sun={sun} />
       <Ground />
       <NorthArrow />
-      {DONGS.map((d) => (
-        <DongMesh key={d.id} dong={d} selected={selectedDong === d.id} onSelect={onSelect} />
-      ))}
+      {viewMode === 'units' ? (
+        <UnitCells
+          selectedDong={selectedDong}
+          selectedUnit={selectedUnit}
+          onSelectUnit={onSelectUnit}
+          onSelectDong={(id) => onSelect(id)}
+        />
+      ) : (
+        DONGS.map((d) => <DongMesh key={d.id} dong={d} selected={selectedDong === d.id} onSelect={onSelect} />)
+      )}
       {LAYERS.filter((l) => layersOn[l.id]).map(({ id, Component }) => (
         <Component key={id} selectedDong={selectedDong} />
       ))}
-      <FocusRig selectedDong={selectedDong} />
+      <FocusRig selectedDong={selectedDong} selectedUnit={selectedUnit} />
     </Canvas>
   );
 }
