@@ -19,6 +19,15 @@ export interface LineCell {
   center: XZ;
   /** 외벽 방향(바깥 법선) 방위각, 북=0 시계방향 */
   aspect: Field<number>;
+  /** 향을 정한 주 외벽 줄기: 양 끝점·바깥 단위법선 (창 기준점 추정에 사용) */
+  facade: Facade | null;
+}
+
+export interface Facade {
+  a: XZ;
+  b: XZ;
+  normal: XZ;
+  length: number;
 }
 
 /** 주 외벽 후보: 가장 긴 외벽 줄기 대비 길이 비율 */
@@ -89,10 +98,10 @@ export function azimuthOf(dx: number, dz: number): number {
   return ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
 }
 
-function aspectOf(cell: XZ[], footprint: XZ[]): Field<number> {
+function aspectOf(cell: XZ[], footprint: XZ[]): { aspect: Field<number>; facade: Facade | null } {
   // 원래 외곽선 위에 놓인 셀의 변 = 외벽
   const ccw = signedArea(cell) > 0; // x-z 평면에서 부호 (z가 남쪽이라 화면상 방향과 반대)
-  const walls: { len: number; az: number; contiguous: boolean }[] = [];
+  const walls: { len: number; az: number; contiguous: boolean; p: XZ; q: XZ }[] = [];
   let prevIdx = -2;
   for (let i = 0; i < cell.length; i++) {
     const p = cell[i];
@@ -107,27 +116,33 @@ function aspectOf(cell: XZ[], footprint: XZ[]): Field<number> {
     // 바깥 법선: 반시계(양의 면적) 다각형이면 (dz, −dx)
     const nx = ccw ? dz : -dz;
     const nz = ccw ? -dx : dx;
-    walls.push({ len, az: azimuthOf(nx, nz), contiguous: prevIdx === i - 1 });
+    walls.push({ len, az: azimuthOf(nx, nz), contiguous: prevIdx === i - 1, p, q });
     prevIdx = i;
   }
-  if (!walls.length) return { value: null, status: 'unknown', source: '외벽 변을 찾지 못함' };
+  if (!walls.length) return { aspect: { value: null, status: 'unknown', source: '외벽 변을 찾지 못함' }, facade: null };
   // 연속한 같은 방향(10° 이내) 외벽은 한 줄기로 합친다. 방향별 합산은 코어 돌출부의 홈 벽까지 더해져 쓰지 않는다.
-  const runs: { len: number; az: number }[] = [];
+  const runs: { len: number; az: number; a: XZ; b: XZ }[] = [];
   const angDiff = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
   for (const w of walls) {
     const last = runs[runs.length - 1];
-    if (last && w.contiguous && angDiff(last.az, w.az) < 10) last.len += w.len;
-    else runs.push({ len: w.len, az: w.az });
+    if (last && w.contiguous && angDiff(last.az, w.az) < 10) {
+      last.len += w.len;
+      last.b = w.q;
+    } else runs.push({ len: w.len, az: w.az, a: w.p, b: w.q });
   }
   const longest = Math.max(...runs.map((r) => r.len));
   const southness = (az: number) => Math.cos(((az - 180) * Math.PI) / 180);
   const best = runs
     .filter((r) => r.len >= longest * MAIN_WALL_RATIO)
     .reduce((a, b) => (southness(b.az) > southness(a.az) ? b : a));
+  const rad = (best.az * Math.PI) / 180;
   return {
-    value: Math.round(best.az),
-    status: 'estimated',
-    source: `라인 영역 외벽 중 가장 긴 줄기의 ${MAIN_WALL_RATIO * 100}% 이상인 것에서 가장 남쪽을 향한 방향 (남향 우선 관례 가정) — 창 위치 미확인`,
+    aspect: {
+      value: Math.round(best.az),
+      status: 'estimated',
+      source: `라인 영역 외벽 중 가장 긴 줄기의 ${MAIN_WALL_RATIO * 100}% 이상인 것에서 가장 남쪽을 향한 방향 (남향 우선 관례 가정) — 창 위치 미확인`,
+    },
+    facade: { a: best.a, b: best.b, normal: [Math.sin(rad), -Math.cos(rad)], length: best.len },
   };
 }
 
@@ -153,7 +168,9 @@ export function lineCellsFor(dongId: number, footprint: XZ[]): LineCell[] | null
       area: poly.length >= 3 ? polygonArea(poly) : 0,
       anchor: s,
       center: poly.length >= 3 ? centroidOfPolygon(poly) : s,
-      aspect: poly.length >= 3 ? aspectOf(poly, footprint) : { value: null, status: 'unknown', source: '셀 없음' },
+      ...(poly.length >= 3
+        ? aspectOf(poly, footprint)
+        : { aspect: { value: null, status: 'unknown' as const, source: '셀 없음' }, facade: null }),
     };
   });
 }

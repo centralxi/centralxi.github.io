@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { binColor, SUN_BINS, VIEW_BINS } from './analysis/scales';
+import { unitIndex, useAnalysis } from './analysis/useAnalysis';
 import { DONG_BY_ID, ORIGIN, type UnitRef } from './domain/model';
+import type { UnitColorFn } from './scene/UnitCells';
+import { AnalysisLegend } from './ui/AnalysisLegend';
 import { LAYERS } from './scene/layers';
 import { Viewer, type ViewMode } from './scene/Viewer';
 import { dateToKstMinutes, dayTimes, KST_OFFSET_MIN, kstToDate, sunState } from './sun/sun';
@@ -34,7 +38,7 @@ export default function App() {
   const selectUnit = (u: UnitRef) => {
     setSelected(u.dong);
     setSelectedUnit(u);
-    setViewMode('units');
+    setViewMode((m) => (m === 'mass' ? 'units' : m));
   };
   const [showSources, setShowSources] = useState(false);
   const [layersOn, setLayersOn] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, l.defaultOn])));
@@ -57,6 +61,28 @@ export default function App() {
 
   const dong = selected ? (DONG_BY_ID.get(selected) ?? null) : null;
 
+  // 분석 보기를 켜거나 세대를 고르면 Worker에서 일조·조망 계산
+  const analysisMode = viewMode === 'sun' || viewMode === 'view';
+  const analysis = useAnalysis(date, analysisMode || selectedUnit !== null);
+  const unitColor = useMemo<UnitColorFn | null>(() => {
+    if (viewMode === 'sun' && analysis.sun && !analysis.pending) {
+      const s = analysis.sun;
+      return (d, ho) => {
+        const i = unitIndex({ dong: d, ho });
+        return i >= 0 && s.valid[i] ? binColor(SUN_BINS, s.continuous[i]) : null;
+      };
+    }
+    if (viewMode === 'view' && analysis.view) {
+      const v = analysis.view;
+      return (d, ho) => {
+        const i = unitIndex({ dong: d, ho });
+        return i >= 0 && v.valid[i] ? binColor(VIEW_BINS, v.meanSight[i]) : null;
+      };
+    }
+    // 계산 전에는 회색으로 (주택형 색과 혼동 방지)
+    return analysisMode ? () => '#cfcac2' : null;
+  }, [viewMode, analysis, analysisMode]);
+
   return (
     <div className="app">
       <Viewer
@@ -66,11 +92,12 @@ export default function App() {
         selectedUnit={selectedUnit}
         onSelectUnit={selectUnit}
         viewMode={viewMode}
+        unitColor={unitColor}
         layersOn={layersOn}
       />
       <header className="panel title">
         <h1>위례자연앤센트럴자이 3D 디지털 트윈</h1>
-        <span className="muted small">Phase 2 · 데이터 확인 상태 표기</span>
+        <span className="muted small">Phase 3 · 데이터 확인 상태 표기</span>
         <div className="layers">
           <span className="seg" role="radiogroup" aria-label="보기">
             <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} role="radio" aria-checked={viewMode === 'mass'}>
@@ -78,6 +105,12 @@ export default function App() {
             </button>
             <button className={viewMode === 'units' ? 'active' : ''} onClick={() => setViewMode('units')} role="radio" aria-checked={viewMode === 'units'}>
               세대
+            </button>
+            <button className={viewMode === 'sun' ? 'active' : ''} onClick={() => setViewMode('sun')} role="radio" aria-checked={viewMode === 'sun'}>
+              일조
+            </button>
+            <button className={viewMode === 'view' ? 'active' : ''} onClick={() => setViewMode('view')} role="radio" aria-checked={viewMode === 'view'}>
+              조망
             </button>
           </span>
           {LAYERS.map((l) => (
@@ -96,7 +129,16 @@ export default function App() {
         </div>
         <UnitSearch onFound={selectUnit} />
       </header>
-      <InfoPanel dong={dong} unit={selectedUnit} onSelectUnit={selectUnit} onClose={() => selectDong(null)} />
+      <InfoPanel
+        dong={dong}
+        unit={selectedUnit}
+        onSelectUnit={selectUnit}
+        onClose={() => selectDong(null)}
+        analysis={analysis}
+        date={date}
+        minutes={minutes}
+      />
+      {analysisMode && <AnalysisLegend mode={viewMode} date={date} analysis={analysis} />}
       <TimeControls
         date={date}
         minutes={Math.floor(minutes)}

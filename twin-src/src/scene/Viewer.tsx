@@ -9,9 +9,9 @@ import { DongMesh } from './DongMesh';
 import { useOutlineGeometry } from './Extruded';
 import { LAYERS } from './layers';
 import { SunLight } from './SunLight';
-import { UnitCells } from './UnitCells';
+import { UnitCells, type UnitColorFn } from './UnitCells';
 
-export type ViewMode = 'mass' | 'units';
+export type ViewMode = 'mass' | 'units' | 'sun' | 'view';
 
 const UNIT_VIEW_DISTANCE = 140; // m
 
@@ -22,6 +22,7 @@ interface Props {
   selectedUnit: UnitRef | null;
   onSelectUnit: (u: UnitRef) => void;
   viewMode: ViewMode;
+  unitColor: UnitColorFn | null;
   layersOn: Record<string, boolean>;
 }
 
@@ -122,7 +123,7 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
   );
 }
 
-export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, layersOn }: Props) {
+export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn }: Props) {
   return (
     <Canvas
       shadows
@@ -133,8 +134,9 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
       <SunLight sun={sun} />
       <Ground />
       <NorthArrow />
-      {viewMode === 'units' ? (
+      {viewMode !== 'mass' ? (
         <UnitCells
+          colorFor={viewMode === 'units' ? null : unitColor}
           selectedDong={selectedDong}
           selectedUnit={selectedUnit}
           onSelectUnit={onSelectUnit}

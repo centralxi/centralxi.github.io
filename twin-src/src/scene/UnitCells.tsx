@@ -11,7 +11,11 @@ const FLOOR_GAP = 0.35; // m
 const COLOR_NONRES = new THREE.Color('#d9d4cb');
 const COLOR_SELECTED = new THREE.Color('#e8441f');
 
+/** 세대 색을 바꾸는 함수 (분석 보기). null을 돌려주면 주택형 색 */
+export type UnitColorFn = (dong: number, ho: number) => string | null;
+
 interface Props {
+  colorFor?: UnitColorFn | null;
   selectedDong: number | null;
   selectedUnit: UnitRef | null;
   onSelectUnit: (u: UnitRef) => void;
@@ -26,11 +30,13 @@ function LineStack({
   dong,
   line,
   selectedHo,
+  colorFor,
   onPick,
 }: {
   dong: Dong;
   line: number;
   selectedHo: number | null;
+  colorFor: UnitColorFn | null;
   onPick: (floor: number) => void;
 }) {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -53,17 +59,22 @@ function LineStack({
     if (!m) return;
     const mat = new THREE.Matrix4();
     const base = new THREE.Color(UNIT_TYPES[spec.type].color);
+    const c = new THREE.Color();
     for (let f = 1; f <= top; f++) {
       mat.makeTranslation(0, (f - 1) * h, 0);
       m.setMatrixAt(f - 1, mat);
       const ho = f * 100 + line;
       const residential = f >= spec.from;
-      m.setColorAt(f - 1, ho === selectedHo && residential ? COLOR_SELECTED : residential ? base : COLOR_NONRES);
+      const custom = residential && colorFor ? colorFor(dong.id, ho) : null;
+      m.setColorAt(
+        f - 1,
+        ho === selectedHo && residential ? COLOR_SELECTED : !residential ? COLOR_NONRES : custom ? c.set(custom) : base,
+      );
     }
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
-  }, [top, h, line, spec, selectedHo]);
+  }, [top, h, line, spec, selectedHo, colorFor, dong.id]);
 
   return (
     <instancedMesh
@@ -86,7 +97,7 @@ function LineStack({
   );
 }
 
-export function UnitCells({ selectedUnit, onSelectUnit, onSelectDong }: Props) {
+export function UnitCells({ selectedUnit, onSelectUnit, onSelectDong, colorFor = null }: Props) {
   return (
     <group>
       {DONGS.filter((d) => d.cells && d.floorHeight.value).map((d) =>
@@ -96,6 +107,7 @@ export function UnitCells({ selectedUnit, onSelectUnit, onSelectDong }: Props) {
             dong={d}
             line={c.line}
             selectedHo={selectedUnit?.dong === d.id ? selectedUnit.ho : null}
+            colorFor={colorFor}
             onPick={(floor) => {
               const spec = d.lines[c.line - 1];
               if (floor >= spec.from) onSelectUnit({ dong: d.id, ho: floor * 100 + c.line });

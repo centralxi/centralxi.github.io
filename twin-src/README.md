@@ -28,6 +28,7 @@ npm run lines      # 단지 배치도 → 라인 위치(src/data/line_anchors.js
 | `src/domain/floorCheck.ts` | 건축물대장 층별 면적으로 층별 세대 구성 검증 |
 | `src/data/line_anchors.json` | 단지 배치도에서 뽑은 라인 위치(로컬 좌표) |
 | `src/domain/unitGeometry.ts` | 라인 영역 분할·향 추정 |
+| `src/analysis/` | 일조·조망 분석 (광선–건물 교차, Web Worker) — 렌더링과 무관 |
 | `src/domain/model.ts` | 동·호수 도메인 모델 (렌더링과 무관, 분석 모듈의 입력) |
 | `src/geo/projection.ts` | 위경도 ↔ 로컬 미터 좌표 |
 | `src/sun/sun.ts` | SunCalc v2 래퍼 (KST, 장면 좌표 방향 벡터) |

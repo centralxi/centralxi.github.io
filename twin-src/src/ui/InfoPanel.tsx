@@ -1,6 +1,77 @@
 import { UNIT_TYPES, type UnitType } from '../data/dongs';
 import { findUnit, placeUnit, type Dong, type UnitRef } from '../domain/model';
 import { dir8 } from '../domain/unitGeometry';
+import { REFERENCE, SUN_SLOTS, SUN_START_MIN, SUN_STEP_MIN, VIEW_RANGE } from '../analysis/unitAnalysis';
+import { unitIndex, type AnalysisState } from '../analysis/useAnalysis';
+
+const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}` : `${min}분`);
+
+/** 08~16시 일조 띠: 칸 = 5분, 노랑 = 일조. 참고 구간(09~15시) 밑줄, 현재 시각 세로선 */
+function SunStrip({ slots, minutes }: { slots: Uint8Array; minutes: number }) {
+  const W = 240;
+  const cw = W / SUN_SLOTS;
+  const x = (min: number) => ((min - SUN_START_MIN) / SUN_STEP_MIN) * cw;
+  return (
+    <svg className="sun-strip" viewBox={`0 0 ${W} 30`} width="100%" role="img" aria-label="08~16시 일조 시간대">
+      {Array.from(slots, (v, i) => (
+        <rect key={i} x={i * cw} y={2} width={cw + 0.2} height={14} fill={v ? '#f2b631' : '#5d6675'} />
+      ))}
+      <rect x={x(REFERENCE.continuousFrom)} y={17} width={x(REFERENCE.continuousTo) - x(REFERENCE.continuousFrom)} height={2} fill="#b8340f" />
+      {[8, 10, 12, 14, 16].map((h) => (
+        <text key={h} x={Math.min(W - 6, Math.max(6, x(h * 60)))} y={28} fontSize={8} textAnchor="middle" fill="#666">
+          {h}시
+        </text>
+      ))}
+      {minutes >= SUN_START_MIN && minutes <= SUN_START_MIN + SUN_SLOTS * SUN_STEP_MIN && (
+        <line x1={x(minutes)} x2={x(minutes)} y1={0} y2={18} stroke="#e8441f" strokeWidth={1.5} />
+      )}
+    </svg>
+  );
+}
+
+function UnitAnalysis({ unit, analysis, date, minutes }: { unit: UnitRef; analysis: AnalysisState; date: string; minutes: number }) {
+  const i = unitIndex(unit);
+  const { sun, view } = analysis;
+  const est = <span className="badge estimated">추정</span>;
+  return (
+    <>
+      <dt>일조 {est}</dt>
+      <dd>
+        {sun && !analysis.pending && sun.valid[i] ? (
+          <>
+            <div>
+              연속 {hm(sun.continuous[i])} <span className="muted small">(09~15시)</span> · 총 {hm(sun.total[i])}{' '}
+              <span className="muted small">(08~16시)</span>
+            </div>
+            <SunStrip slots={sun.slots.subarray(i * SUN_SLOTS, (i + 1) * SUN_SLOTS)} minutes={minutes} />
+            <div className="small">
+              {sun.continuous[i] >= REFERENCE.continuousMin || sun.total[i] >= REFERENCE.totalMin ? '참고 기준 충족' : '참고 기준 미달'}{' '}
+              <span className="muted">· {date} 기준</span>
+            </div>
+          </>
+        ) : (
+          <span className="muted small">계산 중…</span>
+        )}
+      </dd>
+      <dt>조망 {est}</dt>
+      <dd>
+        {view && view.valid[i] ? (
+          <>
+            <div>
+              정면 ±60° 평균 시야 {Math.round(view.meanSight[i])} m · 정면 막힘{' '}
+              {Number.isNaN(view.frontDistance[i]) ? `${VIEW_RANGE} m 이상` : `${Math.round(view.frontDistance[i])} m`}
+            </div>
+            <div className="small">
+              {VIEW_RANGE} m 안 트인 방향 {Math.round(view.openness[i] * 100)}% · 천공률 {Math.round(view.sky[i] * 100)}%
+            </div>
+          </>
+        ) : (
+          <span className="muted small">계산 중…</span>
+        )}
+      </dd>
+    </>
+  );
+}
 import { ALL_UNITS, COMPLEX_REGISTER as R, DONGS, REGISTER_FACILITIES_GROUND } from '../domain/model';
 import { VERDICT_LABEL, type FloorVerdict } from '../domain/floorCheck';
 
@@ -102,7 +173,19 @@ function FloorCheckSummary({ dong }: { dong: Dong }) {
 const ymd = (s: string) => (s.trim().length === 8 ? `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6)}` : '—');
 const VB = () => <span className="badge verified">확인</span>;
 
-function UnitCard({ dong, unit }: { dong: Dong; unit: UnitRef }) {
+function UnitCard({
+  dong,
+  unit,
+  analysis,
+  date,
+  minutes,
+}: {
+  dong: Dong;
+  unit: UnitRef;
+  analysis: AnalysisState;
+  date: string;
+  minutes: number;
+}) {
   const u = findUnit(unit);
   if (!u) return null;
   const t = UNIT_TYPES[u.type];
@@ -141,6 +224,7 @@ function UnitCard({ dong, unit }: { dong: Dong; unit: UnitRef }) {
           <span className={`badge ${cell?.aspect.status ?? 'unknown'}`}>{cell?.aspect.status === 'estimated' ? '추정' : '미확인'}</span>
           {cell && <div className="small muted">{cell.aspect.source}</div>}
         </dd>
+        <UnitAnalysis unit={unit} analysis={analysis} date={date} minutes={minutes} />
       </dl>
       <p className="small muted">
         3D의 세대 위치는 단지 배치도의 라인 번호 위치로 동 외곽선을 나눈 추정 영역입니다(코어·계단실 포함, 실제 세대 경계 아님).
@@ -154,11 +238,17 @@ export function InfoPanel({
   unit,
   onSelectUnit,
   onClose,
+  analysis,
+  date,
+  minutes,
 }: {
   dong: Dong | null;
   unit: UnitRef | null;
   onSelectUnit: (u: UnitRef) => void;
   onClose: () => void;
+  analysis: AnalysisState;
+  date: string;
+  minutes: number;
 }) {
   if (!dong) {
     return (
@@ -209,7 +299,7 @@ export function InfoPanel({
       <h2>
         {dong.registerName.value ?? dong.name} <span className="muted small">분양 당시 {dong.name}</span>
       </h2>
-      {unit && unit.dong === dong.id && <UnitCard dong={dong} unit={unit} />}
+      {unit && unit.dong === dong.id && <UnitCard dong={dong} unit={unit} analysis={analysis} date={date} minutes={minutes} />}
       <dl>
         <dt>최고층</dt>
         <dd>
