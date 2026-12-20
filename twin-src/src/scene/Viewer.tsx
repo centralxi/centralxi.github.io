@@ -10,6 +10,19 @@ import { useOutlineGeometry } from './Extruded';
 import { LAYERS } from './layers';
 import { SunLight } from './SunLight';
 import { UnitCells, type UnitColorFn } from './UnitCells';
+import { Suspense } from 'react';
+import { CEILING_HEIGHT, type InteriorFrame, type UnitPlan } from '../domain/unitInterior';
+import { FirstPersonRig, type PoseStore } from './FirstPersonRig';
+import { UnitInterior } from './UnitInterior';
+
+export interface InteriorView {
+  dongId: number;
+  plan: UnitPlan;
+  frame: InteriorFrame;
+  mirrored: boolean;
+  start: [number, number];
+  pose: PoseStore;
+}
 
 export type ViewMode = 'mass' | 'units' | 'sun' | 'view';
 
@@ -24,6 +37,8 @@ interface Props {
   viewMode: ViewMode;
   unitColor: UnitColorFn | null;
   layersOn: Record<string, boolean>;
+  /** 세대 내부 1인칭 보기 (켜지면 그 동은 숨기고 궤도 조작을 끈다) */
+  interior: InteriorView | null;
 }
 
 function Ground() {
@@ -123,19 +138,28 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
   );
 }
 
-export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn }: Props) {
+export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior }: Props) {
+  const hidden = interior?.dongId ?? null;
   return (
     <Canvas
       shadows
       camera={{ position: [260, 280, 420], fov: 40, near: 1, far: 6000 }}
-      onPointerMissed={() => onSelect(null)}
+      onPointerMissed={() => !interior && onSelect(null)}
       gl={{ antialias: true }}
     >
-      <SunLight sun={sun} />
+      <SunLight
+        sun={sun}
+        focus={
+          interior
+            ? { center: [interior.frame.origin[0], interior.frame.floorY + CEILING_HEIGHT / 2, interior.frame.origin[1]], extent: 30 }
+            : null
+        }
+      />
       <Ground />
       <NorthArrow />
       {viewMode !== 'mass' ? (
         <UnitCells
+          hiddenDong={hidden}
           colorFor={viewMode === 'units' ? null : unitColor}
           selectedDong={selectedDong}
           selectedUnit={selectedUnit}
@@ -143,12 +167,23 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
           onSelectDong={(id) => onSelect(id)}
         />
       ) : (
-        DONGS.map((d) => <DongMesh key={d.id} dong={d} selected={selectedDong === d.id} onSelect={onSelect} />)
+        DONGS.filter((d) => d.id !== hidden).map((d) => (
+          <DongMesh key={d.id} dong={d} selected={selectedDong === d.id} onSelect={onSelect} />
+        ))
       )}
-      {LAYERS.filter((l) => layersOn[l.id]).map(({ id, Component }) => (
+      {LAYERS.filter((l) => layersOn[l.id] && !(interior && l.id === 'labels')).map(({ id, Component }) => (
         <Component key={id} selectedDong={selectedDong} />
       ))}
-      <FocusRig selectedDong={selectedDong} selectedUnit={selectedUnit} />
+      {interior ? (
+        <>
+          <Suspense fallback={null}>
+            <UnitInterior plan={interior.plan} frame={interior.frame} mirrored={interior.mirrored} />
+          </Suspense>
+          <FirstPersonRig plan={interior.plan} frame={interior.frame} start={interior.start} pose={interior.pose} />
+        </>
+      ) : (
+        <FocusRig selectedDong={selectedDong} selectedUnit={selectedUnit} />
+      )}
     </Canvas>
   );
 }

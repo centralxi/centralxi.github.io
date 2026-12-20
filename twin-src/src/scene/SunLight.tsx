@@ -7,7 +7,8 @@ const DIST = 600;
 const SHADOW_EXTENT = 550;
 
 /** 태양 방향에 맞춘 평행광 + 하늘색/주변광. 태양이 지평선 아래면 그림자를 끈다. */
-export function SunLight({ sun }: { sun: SunState }) {
+/** focus: 실내 보기에서 그림자 범위를 세대 주변으로 좁혀 해상도를 높인다 */
+export function SunLight({ sun, focus }: { sun: SunState; focus?: { center: [number, number, number]; extent: number } | null }) {
   const light = useRef<THREE.DirectionalLight>(null);
   const scene = useThree((s) => s.scene);
   const [dx, dy, dz] = sun.direction;
@@ -27,31 +28,34 @@ export function SunLight({ sun }: { sun: SunState }) {
     scene.background = sky;
   }, [scene, sky]);
 
+  const center = focus?.center ?? [0, 0, 0];
+  const extent = focus?.extent ?? SHADOW_EXTENT;
   useEffect(() => {
     const l = light.current;
     if (!l) return;
-    l.target.position.set(0, 0, 0);
+    l.target.position.set(center[0], center[1], center[2]);
     l.target.updateMatrixWorld();
     const cam = l.shadow.camera;
-    cam.left = cam.bottom = -SHADOW_EXTENT;
-    cam.right = cam.top = SHADOW_EXTENT;
+    cam.left = cam.bottom = -extent;
+    cam.right = cam.top = extent;
     cam.near = 1;
     cam.far = DIST * 2.2;
     cam.updateProjectionMatrix();
-  }, []);
+    l.shadow.normalBias = focus ? 0.03 : 0.6;
+    l.shadow.bias = focus ? -0.0002 : -0.0004;
+    l.shadow.needsUpdate = true;
+  }, [center[0], center[1], center[2], extent, focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
       <hemisphereLight args={['#dfeaf5', '#6b6455', 0.25 + 0.45 * k]} />
       <directionalLight
         ref={light}
-        position={[dx * DIST, Math.max(dy, 0.02) * DIST, dz * DIST]}
+        position={[center[0] + dx * DIST, center[1] + Math.max(dy, 0.02) * DIST, center[2] + dz * DIST]}
         intensity={2.6 * k}
         color={elev < 10 ? '#ffd2a1' : '#fffaf0'}
         castShadow={sun.isUp}
         shadow-mapSize={[4096, 4096]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.6}
       />
     </>
   );

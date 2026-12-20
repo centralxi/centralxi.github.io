@@ -113,3 +113,10 @@ button.link { border: 0; background: none; color: #1d5fa8; text-decoration: unde
 .legend li i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
 .legend ul.assumptions li { display: list-item; list-style: disc; margin-left: 14px; }
 .sun-strip { display: block; margin: 4px 0 2px; max-width: 260px; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+button.primary { background: #e8441f; color: #fff; border-color: #c9381a; }
+button.primary:disabled { opacity: 0.5; }
+.interior-panel { position: absolute; top: 12px; right: 12px; width: 290px; padding: 10px 14px; z-index: 20; max-height: calc(100vh - 170px); overflow: auto; }
+.interior-panel h2 { font-size: 16px; margin: 0; }
+.minimap { display: block; margin: 8px 0; cursor: crosshair; border: 1px solid #ddd; border-radius: 4px; background: #fff; }

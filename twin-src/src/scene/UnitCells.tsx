@@ -16,6 +16,7 @@ export type UnitColorFn = (dong: number, ho: number) => string | null;
 
 interface Props {
   colorFor?: UnitColorFn | null;
+  hiddenDong?: number | null;
   selectedDong: number | null;
   selectedUnit: UnitRef | null;
   onSelectUnit: (u: UnitRef) => void;
@@ -97,10 +98,10 @@ function LineStack({
   );
 }
 
-export function UnitCells({ selectedUnit, onSelectUnit, onSelectDong, colorFor = null }: Props) {
+export function UnitCells({ selectedUnit, onSelectUnit, onSelectDong, colorFor = null, hiddenDong = null }: Props) {
   return (
     <group>
-      {DONGS.filter((d) => d.cells && d.floorHeight.value).map((d) =>
+      {DONGS.filter((d) => d.cells && d.floorHeight.value && d.id !== hiddenDong).map((d) =>
         d.cells!.map((c) => (
           <LineStack
             key={`${d.id}-${c.line}`}

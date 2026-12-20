@@ -179,12 +179,14 @@ function UnitCard({
   analysis,
   date,
   minutes,
+  onEnter,
 }: {
   dong: Dong;
   unit: UnitRef;
   analysis: AnalysisState;
   date: string;
   minutes: number;
+  onEnter: (u: UnitRef) => void;
 }) {
   const u = findUnit(unit);
   if (!u) return null;
@@ -193,9 +195,14 @@ function UnitCard({
   const cell = p?.cell;
   return (
     <section className="unit-card">
-      <h3>
-        {dong.registerName.value ?? dong.name} {u.ho}호
-      </h3>
+      <div className="row">
+        <h3>
+          {dong.registerName.value ?? dong.name} {u.ho}호
+        </h3>
+        <button className="primary" onClick={() => onEnter(unit)} disabled={!p?.cell.facade}>
+          내부 들어가기
+        </button>
+      </div>
       <dl>
         <dt>주택형</dt>
         <dd>
@@ -241,6 +248,7 @@ export function InfoPanel({
   analysis,
   date,
   minutes,
+  onEnter,
 }: {
   dong: Dong | null;
   unit: UnitRef | null;
@@ -249,6 +257,7 @@ export function InfoPanel({
   analysis: AnalysisState;
   date: string;
   minutes: number;
+  onEnter: (u: UnitRef) => void;
 }) {
   if (!dong) {
     return (
@@ -299,7 +308,7 @@ export function InfoPanel({
       <h2>
         {dong.registerName.value ?? dong.name} <span className="muted small">분양 당시 {dong.name}</span>
       </h2>
-      {unit && unit.dong === dong.id && <UnitCard dong={dong} unit={unit} analysis={analysis} date={date} minutes={minutes} />}
+      {unit && unit.dong === dong.id && <UnitCard dong={dong} unit={unit} analysis={analysis} date={date} minutes={minutes} onEnter={onEnter} />}
       <dl>
         <dt>최고층</dt>
         <dd>

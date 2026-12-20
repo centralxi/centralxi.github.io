@@ -12,6 +12,7 @@ npm run build    # ../twin 에 배포물 생성 → 커밋
 npm run data       # data/raw 원본 → src/data/osm.json, bld.json 재생성
 npm run fetch:bld  # 건축물대장 총괄표제부·표제부 재조회 (twin-src/.env.local 에 DATA_GO_KR_KEY 필요, git 제외)
 npm run fetch:flr  # 건축물대장 층별개요 재조회
+npm run plans      # 주택형 평면도 → 내부 모델 데이터(src/data/unit_plans.json, public/plans) 재생성
 npm run lines      # 단지 배치도 → 라인 위치(src/data/line_anchors.json) 재생성 (Python 3 + numpy·scipy·Pillow)
 ```
 
@@ -29,6 +30,7 @@ npm run lines      # 단지 배치도 → 라인 위치(src/data/line_anchors.js
 | `src/data/line_anchors.json` | 단지 배치도에서 뽑은 라인 위치(로컬 좌표) |
 | `src/domain/unitGeometry.ts` | 라인 영역 분할·향 추정 |
 | `src/analysis/` | 일조·조망 분석 (광선–건물 교차, Web Worker) — 렌더링과 무관 |
+| `src/domain/unitInterior.ts` | 세대 내부: 평면 데이터·배치 변환·충돌 |
 | `src/domain/model.ts` | 동·호수 도메인 모델 (렌더링과 무관, 분석 모듈의 입력) |
 | `src/geo/projection.ts` | 위경도 ↔ 로컬 미터 좌표 |
 | `src/sun/sun.ts` | SunCalc v2 래퍼 (KST, 장면 좌표 방향 벡터) |

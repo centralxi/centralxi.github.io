@@ -1,0 +1,28 @@
+{
+ "51": {
+  "exclusivePx": 95139,
+  "wallPx": 8,
+  "pxPerM": 42.819,
+  "pxPerMIfAmbiguousExcluded": 41.708
+ },
+ "59A": {
+  "exclusivePx": 102927,
+  "wallPx": 7,
+  "pxPerM": 41.477
+ },
+ "59B": {
+  "exclusivePx": 104361,
+  "wallPx": 8,
+  "pxPerM": 41.723
+ },
+ "74": {
+  "exclusivePx": 125245,
+  "wallPx": 8,
+  "pxPerM": 40.868
+ },
+ "84": {
+  "exclusivePx": 151808,
+  "wallPx": 8,
+  "pxPerM": 42.276
+ }
+}

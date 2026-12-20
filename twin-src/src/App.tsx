@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { binColor, SUN_BINS, VIEW_BINS } from './analysis/scales';
 import { unitIndex, useAnalysis } from './analysis/useAnalysis';
-import { DONG_BY_ID, ORIGIN, type UnitRef } from './domain/model';
+import { DONG_BY_ID, findUnit, ORIGIN, type UnitRef } from './domain/model';
+import { interiorFrame, mirrorPlan, PLANS, spawnPoint } from './domain/unitInterior';
+import type { PoseStore } from './scene/FirstPersonRig';
+import type { InteriorView } from './scene/Viewer';
+import { InteriorPanel } from './ui/InteriorPanel';
 import type { UnitColorFn } from './scene/UnitCells';
 import { AnalysisLegend } from './ui/AnalysisLegend';
 import { LAYERS } from './scene/layers';
@@ -41,6 +45,19 @@ export default function App() {
     setViewMode((m) => (m === 'mass' ? 'units' : m));
   };
   const [showSources, setShowSources] = useState(false);
+  // 세대 내부 1인칭 보기
+  const [inside, setInside] = useState<{ unit: UnitRef; mirrored: boolean } | null>(null);
+  const interior = useMemo<InteriorView | null>(() => {
+    if (!inside) return null;
+    const u = findUnit(inside.unit);
+    const d = DONG_BY_ID.get(inside.unit.dong);
+    const frame = u && d ? interiorFrame(d, u) : null;
+    if (!u || !d || !frame) return null;
+    const plan = inside.mirrored ? mirrorPlan(PLANS[u.type]) : PLANS[u.type];
+    const start = spawnPoint(plan);
+    const pose: PoseStore = { u: start[0], v: start[1], heading: Math.PI, teleport: null };
+    return { dongId: d.id, plan, frame, mirrored: inside.mirrored, start, pose };
+  }, [inside]);
   const [layersOn, setLayersOn] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, l.defaultOn])));
 
   const sun = useMemo(() => sunState(kstToDate(date, minutes), ORIGIN), [date, minutes]);
@@ -94,10 +111,11 @@ export default function App() {
         viewMode={viewMode}
         unitColor={unitColor}
         layersOn={layersOn}
+        interior={interior}
       />
       <header className="panel title">
         <h1>위례자연앤센트럴자이 3D 디지털 트윈</h1>
-        <span className="muted small">Phase 3 · 데이터 확인 상태 표기</span>
+        <span className="muted small">Phase 4 · 데이터 확인 상태 표기</span>
         <div className="layers">
           <span className="seg" role="radiogroup" aria-label="보기">
             <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} role="radio" aria-checked={viewMode === 'mass'}>
@@ -129,7 +147,16 @@ export default function App() {
         </div>
         <UnitSearch onFound={selectUnit} />
       </header>
+      {interior && inside ? (
+        <InteriorPanel
+          view={interior}
+          title={`${DONG_BY_ID.get(inside.unit.dong)!.registerName.value ?? ''} ${inside.unit.ho}호 내부`}
+          onMirror={() => setInside((s) => s && { ...s, mirrored: !s.mirrored })}
+          onExit={() => setInside(null)}
+        />
+      ) : (
       <InfoPanel
+        onEnter={(u) => setInside({ unit: u, mirrored: false })}
         dong={dong}
         unit={selectedUnit}
         onSelectUnit={selectUnit}
@@ -138,7 +165,8 @@ export default function App() {
         date={date}
         minutes={minutes}
       />
-      {analysisMode && <AnalysisLegend mode={viewMode} date={date} analysis={analysis} />}
+      )}
+      {analysisMode && !interior && <AnalysisLegend mode={viewMode} date={date} analysis={analysis} />}
       <TimeControls
         date={date}
         minutes={Math.floor(minutes)}
