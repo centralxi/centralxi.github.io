@@ -82,7 +82,7 @@ export default function App() {
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           OpenStreetMap contributors
         </a>{' '}
-        · 높이는 추정치 · <a href="/">분양 정보 사이트</a>
+        · 건축물대장(국토교통부) · <a href="/">분양 정보 사이트</a>
       </footer>
       {showSources && <SourcesDialog onClose={() => setShowSources(false)} />}
     </div>

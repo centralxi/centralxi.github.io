@@ -54,7 +54,9 @@ function DongLabels({ selectedDong }: LayerProps) {
           zIndexRange={[10, 0]}
           style={{ pointerEvents: 'none' }}
         >
-          <div className={`dong-label${selectedDong === d.id ? ' selected' : ''}`}>{d.id}</div>
+          <div className={`dong-label${selectedDong === d.id ? ' selected' : ''}`}>
+            {d.registerName.value?.replace('동', '') ?? d.id}
+          </div>
         </Html>
       ))}
     </group>

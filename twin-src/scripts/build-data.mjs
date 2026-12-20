@@ -74,3 +74,68 @@ const out = {
 };
 writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
 console.log(`동 ${count}개, 주변 건물 ${context.length}개 → ${OUT}`);
+
+// ── 건축물대장(표제부·총괄표제부) → src/data/bld.json ─────────────────────
+const BLD_RAW = join(root, 'data/raw/bld_changgok504_2026-12-20.json');
+const BLD_OUT = join(root, 'src/data/bld.json');
+const bld = JSON.parse(readFileSync(BLD_RAW, 'utf8'));
+const recap = bld.recapTitle[0];
+const pickRecap = (r) => ({
+  bldNm: r.bldNm,
+  platPlc: r.platPlc,
+  newPlatPlc: r.newPlatPlc.trim(),
+  platArea: r.platArea,
+  archArea: r.archArea,
+  bcRat: r.bcRat,
+  totArea: r.totArea,
+  vlRat: r.vlRat,
+  hhldCnt: r.hhldCnt,
+  mainBldCnt: r.mainBldCnt,
+  atchBldCnt: r.atchBldCnt,
+  totPkngCnt: r.totPkngCnt,
+  pmsDay: r.pmsDay,
+  stcnsDay: r.stcnsDay,
+  useAprDay: r.useAprDay,
+  crtnDay: r.crtnDay,
+});
+const dongTitles = {};
+for (const t of bld.title) {
+  const m = /^32(\d\d)동$/.exec(t.dongNm.trim());
+  if (!m || t.mainAtchGbCdNm !== '주건축물') continue;
+  dongTitles[100 + Number(m[1])] = {
+    dongNm: t.dongNm.trim(),
+    mgmBldrgstPk: String(t.mgmBldrgstPk),
+    mainPurpsCdNm: t.mainPurpsCdNm,
+    strctCdNm: t.strctCdNm,
+    roofCdNm: t.roofCdNm,
+    grndFlrCnt: t.grndFlrCnt,
+    ugrndFlrCnt: t.ugrndFlrCnt,
+    heit: t.heit,
+    hhldCnt: t.hhldCnt,
+    archArea: t.archArea,
+    totArea: t.totArea,
+    useAprDay: t.useAprDay,
+    crtnDay: t.crtnDay,
+  };
+}
+if (Object.keys(dongTitles).length !== 19) throw new Error('건축물대장 표제부에서 19개 동을 찾지 못했습니다');
+const others = bld.title
+  .filter((t) => !/^32\d\d동$/.test(t.dongNm.trim()))
+  .map((t) => ({ dongNm: t.dongNm.trim(), mainAtch: t.mainAtchGbCdNm, grndFlrCnt: t.grndFlrCnt, ugrndFlrCnt: t.ugrndFlrCnt, heit: t.heit }));
+writeFileSync(
+  BLD_OUT,
+  JSON.stringify(
+    {
+      generatedFrom: 'data/raw/bld_changgok504_2026-12-20.json',
+      source: bld.source,
+      fetchedAt: bld.fetchedAt,
+      license: '공공데이터포털 이용허락범위 제한 없음',
+      recap: pickRecap(recap),
+      dongs: dongTitles,
+      others,
+    },
+    null,
+    1,
+  ) + '\n',
+);
+console.log(`건축물대장: 동 19개, 기타 ${others.length}건 → ${BLD_OUT}`);

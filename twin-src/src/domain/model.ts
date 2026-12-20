@@ -1,11 +1,16 @@
 // 도메인 모델: 렌더링과 무관한 동·호수 데이터. 분석 모듈(일조·조망 등)은 이 모델을 입력으로 쓴다.
 import osm from '../data/osm.json';
+import bld from '../data/bld.json';
 import { DONG_LAYOUTS, type DongLayout, type UnitType } from '../data/dongs';
 import type { Field } from '../data/provenance';
 import { centroid, createProjection, openRing, polygonArea, type LatLon } from '../geo/projection';
 
-/** 높이 추정에 쓰는 층고 가정(m). 건축물대장 높이 확보 시 대체한다. */
+/** 건축물대장 높이가 없을 때만 쓰는 층고 가정(m) */
 export const ASSUMED_FLOOR_HEIGHT = 2.9;
+
+type BldDong = (typeof bld.dongs)['101'];
+const BLD_DONGS = bld.dongs as Record<string, BldDong>;
+export const COMPLEX_REGISTER = bld.recap;
 
 export type XZ = [number, number];
 
@@ -25,8 +30,13 @@ export interface NonResidentialCell {
 }
 
 export interface Dong {
-  id: number;
-  name: string;
+  id: number; // 분양 당시 동 번호 (101~119)
+  name: string; // 분양 당시 동 이름 (예: 101동)
+  registerName: Field<string>; // 건축물대장 동 명칭 (예: 3201동)
+  basementFloors: Field<number>;
+  registerUnitCount: Field<number>;
+  registerArchArea: Field<number>; // 건축면적(㎡)
+  registerPk: string | null; // 건축물대장 관리번호
   osmId: string;
   footprintLonLat: XZ[]; // [lon, lat], 닫힘점 제외
   footprint: XZ[]; // 로컬 [x, z] m
@@ -80,27 +90,47 @@ function buildDong(layout: DongLayout): Dong {
   const unitCounts: Partial<Record<UnitType, number>> = {};
   for (const u of units) unitCounts[u.type] = (unitCounts[u.type] ?? 0) + 1;
 
+  const r = BLD_DONGS[String(layout.dong)];
   const notes: string[] = [];
   if (o.osmTags.levels !== null && o.osmTags.levels !== layout.topFloor) {
     notes.push(
-      `OSM building:levels(${o.osmTags.levels})와 동호수배치도 최고층(${layout.topFloor}층)이 다름 → 배치도 값 채택`,
+      `OSM building:levels(${o.osmTags.levels})가 동호수배치도·건축물대장 최고층(${layout.topFloor}층)과 다름 → OSM 값 미사용`,
     );
   }
+  if (r && r.grndFlrCnt !== layout.topFloor) {
+    notes.push(`건축물대장 지상층수(${r.grndFlrCnt})와 배치도 최고층(${layout.topFloor})이 다름`);
+  }
+  if (r && r.hhldCnt !== units.length) {
+    notes.push(`건축물대장 세대수(${r.hhldCnt})와 배치도 세대수(${units.length})가 다름`);
+  }
+
+  const height: Field<number> = r?.heit
+    ? { value: r.heit, status: 'verified', source: 'bldreg' }
+    : {
+        value: Math.round(layout.topFloor * ASSUMED_FLOOR_HEIGHT * 10) / 10,
+        status: 'estimated',
+        source: `최고층수 × 층고 ${ASSUMED_FLOOR_HEIGHT} m 가정 (옥탑·파라펫 미반영)`,
+      };
+  const fromReg = <T,>(v: T | undefined): Field<T> =>
+    v === undefined || v === null
+      ? { value: null, status: 'unknown', source: '건축물대장 미확인' }
+      : { value: v, status: 'verified', source: 'bldreg' };
 
   return {
     id: layout.dong,
     name: `${layout.dong}동`,
+    registerName: fromReg(r?.dongNm),
+    basementFloors: fromReg(r?.ugrndFlrCnt),
+    registerUnitCount: fromReg(r?.hhldCnt),
+    registerArchArea: fromReg(r?.archArea),
+    registerPk: r?.mgmBldrgstPk ?? null,
     osmId: o.osmId,
     footprintLonLat: openRing(o.ring as XZ[]),
     footprint,
     center: centroid(footprint),
     footprintArea: polygonArea(footprint),
     topFloor: { value: layout.topFloor, status: 'verified', source: 'arrange' },
-    height: {
-      value: Math.round(layout.topFloor * ASSUMED_FLOOR_HEIGHT * 10) / 10,
-      status: 'estimated',
-      source: `최고층수 × 층고 ${ASSUMED_FLOOR_HEIGHT} m 가정 (옥탑·파라펫 미반영)`,
-    },
+    height,
     osmReference: { levels: o.osmTags.levels, height: o.osmTags.height },
     lineCount: layout.lines.length,
     lines: layout.lines,

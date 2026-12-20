@@ -48,6 +48,13 @@ export const SOURCES = {
     location: '/complex/arrange.html (images/wj_arrange_img.jpg)',
     terms: '동 번호와 위치 대조에만 사용',
   },
+  bldreg: {
+    title: '건축물대장 표제부·총괄표제부 (창곡동 504번지, 위례센트럴자이)',
+    publisher: '국토교통부 건축HUB — 공공데이터포털 건축물대장정보 서비스(15134735)',
+    date: '2026-12-20 조회',
+    location: 'https://www.data.go.kr/data/15134735/openapi.do',
+    terms: '공공데이터포털 이용허락범위 제한 없음, 무료',
+  },
   osm: {
     title: 'OpenStreetMap (Overpass API 추출, 기준시각 2026-12-20T22:28Z)',
     publisher: 'OpenStreetMap contributors',

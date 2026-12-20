@@ -16,6 +16,7 @@ body {
   border-radius: 10px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
   padding: 12px 14px;
+  z-index: 20; /* drei <Html> 라벨(zIndexRange 0~10)보다 위 */
 }
 .title { top: 12px; left: 12px; max-width: calc(100% - 24px - 360px); }
 .title h1 { font-size: 17px; margin: 0 8px 4px 0; display: inline; }
@@ -67,7 +68,7 @@ button.link { border: 0; background: none; color: #1d5fa8; text-decoration: unde
 }
 .dong-label.selected { background: #d58e1a; }
 
-.attribution { position: absolute; bottom: 6px; right: 10px; font-size: 11px; color: #333; background: rgba(255,255,255,.75); padding: 1px 6px; border-radius: 4px; }
+.attribution { position: absolute; z-index: 20; bottom: 6px; right: 10px; font-size: 11px; color: #333; background: rgba(255,255,255,.75); padding: 1px 6px; border-radius: 4px; }
 
 .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; z-index: 100; }
 .modal { position: relative; background: #fff; border-radius: 10px; padding: 18px 22px; width: min(640px, calc(100% - 24px)); max-height: calc(100% - 40px); overflow: auto; }

@@ -1,0 +1,488 @@
+{
+ "generatedFrom": "data/raw/bld_changgok504_2026-12-20.json",
+ "source": "국토교통부_건축HUB_건축물대장정보 서비스 (data.go.kr 15134735)",
+ "fetchedAt": "2026-12-20T22:50:23.328Z",
+ "license": "공공데이터포털 이용허락범위 제한 없음",
+ "recap": {
+  "bldNm": "위례센트럴자이",
+  "platPlc": "경기도 성남시 수정구 창곡동 504번지",
+  "newPlatPlc": "경기도 성남시 수정구 위례광장로 97 (창곡동)",
+  "platArea": 68177,
+  "archArea": 12967.76,
+  "bcRat": 19.02,
+  "totArea": 189034.67,
+  "vlRat": 179.47,
+  "hhldCnt": 1413,
+  "mainBldCnt": 20,
+  "atchBldCnt": 24,
+  "totPkngCnt": 1635,
+  "pmsDay": "20141105",
+  "stcnsDay": "20150320",
+  "useAprDay": "20170628",
+  "crtnDay": "20220909"
+ },
+ "dongs": {
+  "101": {
+   "dongNm": "3201동",
+   "mgmBldrgstPk": "10891100290205",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 60,
+   "archArea": 649.58,
+   "totArea": 6911.4,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "102": {
+   "dongNm": "3202동",
+   "mgmBldrgstPk": "10891100290327",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 98,
+   "archArea": 770.89,
+   "totArea": 7951.35,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "103": {
+   "dongNm": "3203동",
+   "mgmBldrgstPk": "10891100290717",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 60,
+   "archArea": 426.92,
+   "totArea": 4648.86,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "104": {
+   "dongNm": "3204동",
+   "mgmBldrgstPk": "10891100290880",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 60,
+   "archArea": 649.58,
+   "totArea": 6905.18,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "105": {
+   "dongNm": "3205동",
+   "mgmBldrgstPk": "10891100291031",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 1,
+   "heit": 43.25,
+   "hhldCnt": 89,
+   "archArea": 703.49,
+   "totArea": 7364.78,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "106": {
+   "dongNm": "3206동",
+   "mgmBldrgstPk": "10891100291265",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 1,
+   "heit": 43.25,
+   "hhldCnt": 88,
+   "archArea": 737.95,
+   "totArea": 7569.58,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "107": {
+   "dongNm": "3207동",
+   "mgmBldrgstPk": "10891100290055",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 1,
+   "heit": 43.25,
+   "hhldCnt": 88,
+   "archArea": 737.95,
+   "totArea": 7541.91,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "108": {
+   "dongNm": "3208동",
+   "mgmBldrgstPk": "10891100290426",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 1,
+   "heit": 43.25,
+   "hhldCnt": 82,
+   "archArea": 703.49,
+   "totArea": 6889.05,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "109": {
+   "dongNm": "3209동",
+   "mgmBldrgstPk": "10891100290569",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 1,
+   "heit": 43.25,
+   "hhldCnt": 86,
+   "archArea": 737.95,
+   "totArea": 7410.26,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "110": {
+   "dongNm": "3210동",
+   "mgmBldrgstPk": "10891100290941",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 1,
+   "heit": 43.25,
+   "hhldCnt": 89,
+   "archArea": 737.95,
+   "totArea": 7606.37,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "111": {
+   "dongNm": "3211동",
+   "mgmBldrgstPk": "10891100291180",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 14,
+   "ugrndFlrCnt": 2,
+   "heit": 40.45,
+   "hhldCnt": 84,
+   "archArea": 709.21,
+   "totArea": 7177.91,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "112": {
+   "dongNm": "3212동",
+   "mgmBldrgstPk": "10891100291413",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 73,
+   "archArea": 561.12,
+   "totArea": 5929.21,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "113": {
+   "dongNm": "3213동",
+   "mgmBldrgstPk": "10891100290144",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 60,
+   "archArea": 426.92,
+   "totArea": 4661.98,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "114": {
+   "dongNm": "3214동",
+   "mgmBldrgstPk": "10891100290266",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 60,
+   "archArea": 610.05,
+   "totArea": 6496.61,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "115": {
+   "dongNm": "3215동",
+   "mgmBldrgstPk": "10891100290509",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 59,
+   "archArea": 426.92,
+   "totArea": 4589.58,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "116": {
+   "dongNm": "3216동",
+   "mgmBldrgstPk": "10891100290656",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 60,
+   "archArea": 649.58,
+   "totArea": 6911.82,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "117": {
+   "dongNm": "3217동",
+   "mgmBldrgstPk": "10891100290778",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 101,
+   "archArea": 770.89,
+   "totArea": 8151.96,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "118": {
+   "dongNm": "3218동",
+   "mgmBldrgstPk": "10891100291121",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 58,
+   "archArea": 570.52,
+   "totArea": 5912.57,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  },
+  "119": {
+   "dongNm": "3219동",
+   "mgmBldrgstPk": "10891100291354",
+   "mainPurpsCdNm": "공동주택",
+   "strctCdNm": "철근콘크리트구조",
+   "roofCdNm": "(철근)콘크리트",
+   "grndFlrCnt": 15,
+   "ugrndFlrCnt": 2,
+   "heit": 43.25,
+   "hhldCnt": 58,
+   "archArea": 426.92,
+   "totArea": 4540.16,
+   "useAprDay": "20170628",
+   "crtnDay": "20220909"
+  }
+ },
+ "others": [
+  {
+   "dongNm": "경로당",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 0,
+   "heit": 4.25
+  },
+  {
+   "dongNm": "전기실/발전기실",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 1,
+   "heit": 5.9
+  },
+  {
+   "dongNm": "주민공동시설-7",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 0,
+   "heit": 3.46
+  },
+  {
+   "dongNm": "오수저류조",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 0
+  },
+  {
+   "dongNm": "주민공동시설-3",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 5.2
+  },
+  {
+   "dongNm": "주민공동시설-1",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 5.2
+  },
+  {
+   "dongNm": "주민공동시설-2",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 5.2
+  },
+  {
+   "dongNm": "주민공동시설-5",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 0,
+   "heit": 4.05
+  },
+  {
+   "dongNm": "상가동",
+   "mainAtch": "주건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 0,
+   "heit": 4.15
+  },
+  {
+   "dongNm": "창고",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 0
+  },
+  {
+   "dongNm": "작은도서관",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 5.7
+  },
+  {
+   "dongNm": "관리사무소",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 1,
+   "heit": 5.2
+  },
+  {
+   "dongNm": "보육시설",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 0,
+   "heit": 4.25
+  },
+  {
+   "dongNm": "열교환실-1",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 7.4
+  },
+  {
+   "dongNm": "열교환실-2",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 5.6
+  },
+  {
+   "dongNm": "경비실-2",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 0,
+   "heit": 3.5
+  },
+  {
+   "dongNm": "청소용역원실",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 0
+  },
+  {
+   "dongNm": "지하주차장",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 2,
+   "heit": 0
+  },
+  {
+   "dongNm": "우수저류조",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 2,
+   "heit": 7.7
+  },
+  {
+   "dongNm": "주민공동시설-4",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 0,
+   "heit": 3.6
+  },
+  {
+   "dongNm": "열교환실-3",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 5.6
+  },
+  {
+   "dongNm": "주민공동시설-6",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 0,
+   "heit": 4.05
+  },
+  {
+   "dongNm": "재활용품창고,옥외계단",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 1,
+   "heit": 0
+  },
+  {
+   "dongNm": "펌프실",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 0,
+   "ugrndFlrCnt": 1,
+   "heit": 7.7
+  },
+  {
+   "dongNm": "경비실-1",
+   "mainAtch": "부속건축물",
+   "grndFlrCnt": 1,
+   "ugrndFlrCnt": 0,
+   "heit": 4.05
+  }
+ ]
+}

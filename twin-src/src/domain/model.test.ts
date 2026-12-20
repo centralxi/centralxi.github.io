@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GONGGO_TOTAL_UNITS, GONGGO_UNIT_COUNTS } from '../data/dongs';
-import { ALL_UNITS, COMPLEX_BOUNDARY, DONGS, countByType } from './model';
+import { ALL_UNITS, COMPLEX_BOUNDARY, COMPLEX_REGISTER, DONGS, countByType } from './model';
 
 const inside = ([x, z]: [number, number], poly: [number, number][]) => {
   let c = false;
@@ -34,6 +34,31 @@ describe('동호 데이터 ↔ 입주자모집공고 대조', () => {
   it('호수 중복 없음', () => {
     const keys = new Set(ALL_UNITS.map((u) => `${u.dong}-${u.ho}`));
     expect(keys.size).toBe(ALL_UNITS.length);
+  });
+});
+
+describe('건축물대장 ↔ 배치도 대조', () => {
+  it('19개 동 모두 대장 표제부가 있고 동명이 32xx동', () => {
+    for (const d of DONGS) expect(d.registerName.value, d.name).toBe(`32${String(d.id - 100).padStart(2, '0')}동`);
+  });
+
+  it('동별 세대수가 배치도 전사와 일치', () => {
+    for (const d of DONGS) expect(d.registerUnitCount.value, d.name).toBe(d.units.length);
+  });
+
+  it('동별 지상층수가 배치도 최고층과 일치', () => {
+    for (const d of DONGS) expect(d.notes.filter((n) => n.startsWith('건축물대장'))).toEqual([]);
+  });
+
+  it('높이는 대장값(verified): 15층 43.25 m, 111동 40.45 m', () => {
+    for (const d of DONGS) {
+      expect(d.height.status).toBe('verified');
+      expect(d.height.value).toBe(d.id === 111 ? 40.45 : 43.25);
+    }
+  });
+
+  it('총괄표제부 세대수 1,413', () => {
+    expect(COMPLEX_REGISTER.hhldCnt).toBe(GONGGO_TOTAL_UNITS);
   });
 });
 

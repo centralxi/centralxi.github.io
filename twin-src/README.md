@@ -9,7 +9,8 @@ npm install
 npm run dev      # http://localhost:5173/twin/
 npm test         # 데이터 검증(공고문 세대수 대조 등) + 태양 계산 테스트
 npm run build    # ../twin 에 배포물 생성 → 커밋
-npm run data     # data/raw의 OSM 추출본 → src/data/osm.json 재생성
+npm run data       # data/raw 원본 → src/data/osm.json, bld.json 재생성
+npm run fetch:bld  # 건축물대장 재조회 (twin-src/.env.local 에 DATA_GO_KR_KEY 필요, git 제외)
 ```
 
 - 계획: [docs/PLAN.md](docs/PLAN.md)
@@ -20,6 +21,7 @@ npm run data     # data/raw의 OSM 추출본 → src/data/osm.json 재생성
 |---|---|
 | `src/data/dongs.ts` | 동호수 배치도 전사(동별 최고층·라인·주택형·비주거 칸) |
 | `src/data/osm.json` | OSM 외곽선(가공본, ODbL) |
+| `src/data/bld.json` | 건축물대장 총괄표제부·표제부(가공본) |
 | `src/data/provenance.ts` | 확인 상태 타입·출처 목록 |
 | `src/domain/model.ts` | 동·호수 도메인 모델 (렌더링과 무관, 분석 모듈의 입력) |
 | `src/geo/projection.ts` | 위경도 ↔ 로컬 미터 좌표 |
