@@ -1,0 +1,37 @@
+# 위례자연앤센트럴자이 3D 디지털 트윈 (소스)
+
+배포 주소: https://centralxi.github.io/twin/
+
+React + TypeScript + three.js(React Three Fiber) + SunCalc. 빌드 결과는 저장소 루트의 `twin/`에 생성되며, GitHub Pages가 그대로 게시한다. 이 폴더(`twin-src/`)는 `_config.yml`의 `exclude`로 사이트에서 제외된다.
+
+```
+npm install
+npm run dev      # http://localhost:5173/twin/
+npm test         # 데이터 검증(공고문 세대수 대조 등) + 태양 계산 테스트
+npm run build    # ../twin 에 배포물 생성 → 커밋
+npm run data     # data/raw의 OSM 추출본 → src/data/osm.json 재생성
+```
+
+- 계획: [docs/PLAN.md](docs/PLAN.md)
+- 데이터 출처·이용조건·확인 상태: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)
+
+## 구조
+| 경로 | 역할 |
+|---|---|
+| `src/data/dongs.ts` | 동호수 배치도 전사(동별 최고층·라인·주택형·비주거 칸) |
+| `src/data/osm.json` | OSM 외곽선(가공본, ODbL) |
+| `src/data/provenance.ts` | 확인 상태 타입·출처 목록 |
+| `src/domain/model.ts` | 동·호수 도메인 모델 (렌더링과 무관, 분석 모듈의 입력) |
+| `src/geo/projection.ts` | 위경도 ↔ 로컬 미터 좌표 |
+| `src/sun/sun.ts` | SunCalc v2 래퍼 (KST, 장면 좌표 방향 벡터) |
+| `src/scene/` | 3D 장면. `layers.tsx`에 레이어를 추가하는 방식으로 기능 확장 |
+| `src/ui/` | 정보 패널, 시각 조절, 출처 대화상자 |
+
+## OSM 원본 재추출
+```
+curl -A "<client-name>" --data-urlencode 'data=[out:json][timeout:60];(way["building"](37.4690,127.1340,37.4770,127.1440);way["landuse"](37.4690,127.1340,37.4770,127.1440););out body geom;' https://overpass-api.de/api/interpreter -o data/raw/osm_overpass_YYYY-MM-DD.json
+```
+새 파일명으로 저장한 뒤 `scripts/build-data.mjs`의 `RAW` 경로와 `src/data/provenance.ts`의 기준시각을 바꾸고 `npm run data`.
+
+## 라이선스
+- OSM 파생 데이터(`data/raw/*`, `src/data/osm.json`): ODbL 1.0, © OpenStreetMap contributors

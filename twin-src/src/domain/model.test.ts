@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { GONGGO_TOTAL_UNITS, GONGGO_UNIT_COUNTS } from '../data/dongs';
+import { ALL_UNITS, COMPLEX_BOUNDARY, DONGS, countByType } from './model';
+
+const inside = ([x, z]: [number, number], poly: [number, number][]) => {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i];
+    const [xj, zj] = poly[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+};
+
+describe('동호 데이터 ↔ 입주자모집공고 대조', () => {
+  it('19개 동 (101~119)', () => {
+    expect(DONGS.map((d) => d.id)).toEqual(Array.from({ length: 19 }, (_, i) => 101 + i));
+  });
+
+  it('총 세대수 1,413', () => {
+    expect(ALL_UNITS.length).toBe(GONGGO_TOTAL_UNITS);
+  });
+
+  it('주택형별 세대수가 공고문과 일치', () => {
+    expect(countByType(ALL_UNITS)).toEqual(GONGGO_UNIT_COUNTS);
+  });
+
+  it('층수 범위 14~15층 (공고문 "아파트 14~15층")', () => {
+    const floors = DONGS.map((d) => d.topFloor.value!);
+    expect(Math.min(...floors)).toBe(14);
+    expect(Math.max(...floors)).toBe(15);
+  });
+
+  it('호수 중복 없음', () => {
+    const keys = new Set(ALL_UNITS.map((u) => `${u.dong}-${u.ho}`));
+    expect(keys.size).toBe(ALL_UNITS.length);
+  });
+});
+
+describe('OSM 외곽선', () => {
+  it('모든 동 중심이 단지 경계 안에 있다', () => {
+    for (const d of DONGS) expect(inside(d.center, COMPLEX_BOUNDARY), d.name).toBe(true);
+  });
+
+  it('배치도 상대 위치: 103동은 북동, 106동은 북서, 111동은 남쪽', () => {
+    const c = (id: number) => DONGS.find((d) => d.id === id)!.center;
+    expect(c(103)[0]).toBeGreaterThan(c(106)[0]); // 동쪽
+    expect(c(103)[1]).toBeLessThan(c(111)[1]); // 북쪽 (Z = 남)
+    expect(c(106)[1]).toBeLessThan(c(111)[1]);
+  });
+
+  it('외곽선 면적이 아파트 동 규모(200~2,500㎡)', () => {
+    for (const d of DONGS) {
+      expect(d.footprintArea, d.name).toBeGreaterThan(200);
+      expect(d.footprintArea, d.name).toBeLessThan(2500);
+    }
+  });
+
+  it('111동 OSM 층수 불일치를 기록', () => {
+    expect(DONGS.find((d) => d.id === 111)!.notes.length).toBe(1);
+  });
+});

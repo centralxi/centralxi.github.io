@@ -1,0 +1,55 @@
+import { SOURCES, STATUS_LABEL, type Status } from '../data/provenance';
+
+const STATUS_DESC: Record<Status, string> = {
+  verified: '1차 자료(공고문·분양 자료)에서 직접 확인',
+  reference: '2차 자료(OSM 기여자 입력). 출처가 검증되지 않아 참고용',
+  estimated: '명시한 가정으로 계산한 값',
+  unknown: '확인하지 못함. 값을 채우지 않음',
+};
+
+export function SourcesDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="데이터 출처">
+        <button className="close" onClick={onClose} aria-label="닫기">
+          ×
+        </button>
+        <h2>데이터 출처와 확인 상태</h2>
+        <ul className="status-list">
+          {(Object.keys(STATUS_DESC) as Status[]).map((s) => (
+            <li key={s}>
+              <span className={`badge ${s}`}>{STATUS_LABEL[s]}</span> {STATUS_DESC[s]}
+            </li>
+          ))}
+        </ul>
+        <h3>자료</h3>
+        <ul className="sources">
+          {Object.entries(SOURCES).map(([id, s]) => (
+            <li key={id}>
+              <strong>{s.title}</strong>
+              <div className="small">
+                {s.publisher} · {s.date} · {s.location.startsWith('http') ? <a href={s.location} target="_blank" rel="noreferrer">{s.location}</a> : s.location}
+              </div>
+              <div className="small muted">{s.terms}</div>
+            </li>
+          ))}
+        </ul>
+        <h3>주요 가정·미확인 항목</h3>
+        <ul className="small">
+          <li>건물 높이는 최고층수 × 2.9 m 추정치입니다(건축물대장 높이 미확보). 옥탑·파라펫·필로티는 반영하지 않았습니다.</li>
+          <li>지형은 평지로 가정했습니다(지반고 미확인).</li>
+          <li>동 외곽선은 OSM 기준이며 측량 자료가 아닙니다.</li>
+          <li>111동: OSM은 15층, 동호수 배치도는 14층 → 배치도 값을 채택했습니다.</li>
+          <li>주변 건물 높이는 OSM 태그(참고) 또는 층수 × 3 m(추정)이며, 둘 다 없으면 반투명 3 m 상자로 표시합니다.</li>
+        </ul>
+        <p className="small">
+          지도 데이터 ©{' '}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            OpenStreetMap contributors
+          </a>{' '}
+          (ODbL 1.0). 이 뷰어의 OSM 파생 데이터도 ODbL로 제공됩니다.
+        </p>
+      </div>
+    </div>
+  );
+}
