@@ -1,8 +1,9 @@
+import type { XZ } from './model';
 import { describe, expect, it } from 'vitest';
 import facilities from '../data/facilities.json';
 import { DONGS } from './model';
 import { COMMUNITY_CENTER } from './communityCenter';
-import { stepLineX, TERRACE_STEP } from './terrace';
+import { RAMP, stepLineX, TERRACE_STEP } from './terrace';
 import { canStep, canWalk, PLAZA_VIEW, STAIR_RUN, STAIRS, walkGround, WALK_PLACES } from './walk';
 
 describe('단지 산책', () => {
@@ -53,7 +54,7 @@ describe('두 단 걷기', () => {
     for (let x = from; Math.abs(x - to) > 0.1; x += step) if (!canStep(x, z, x + step, z)) return false;
     return true;
   };
-  it('계단 세 곳 모두 낮은 단 ↔ 높은 단을 오갈 수 있고, 계단 끝에 턱이 없음', () => {
+  it('계단 두 곳 모두 낮은 단 ↔ 높은 단을 오갈 수 있고, 계단 끝에 턱이 없음', () => {
     for (const s of STAIRS) {
       const lx = stepLineX(s.z);
       expect(walkGround(lx - STAIR_RUN - 1, s.z)).toBe(0);
@@ -68,6 +69,38 @@ describe('두 단 걷기', () => {
       for (let x = lx - STAIR_RUN - 2; x < lx + 1; x += 1.2) expect(canStep(x, s.z, x + 1.2, s.z), `z ${s.z} x ${x.toFixed(1)}`).toBe(true);
     }
   });
+  it('남쪽 경사로: 낮은 단 보행로 → 서쪽 경사로 → 참 → 동쪽 경사로 → 높은 단, 휠체어 기울기, 거꾸로도', () => {
+    const route: XZ[] = [
+      [-9.5, 66], // 경사로 북쪽 낮은 단
+      [-9.5, 105.5], // 서쪽 경사로 올라 참
+      [-6, 105.5], // 참에서 동쪽 경사로로
+      [-6, 72.5], // 동쪽 경사로 올라 북쪽 끝
+      [-1, 72.5], // 동쪽 높은 단으로
+    ];
+    expect(walkGround(...route[0])).toBe(0);
+    expect(walkGround(...route[4])).toBe(TERRACE_STEP);
+    const follow = (r: XZ[]) => {
+      for (let i = 1; i < r.length; i++) {
+        const [ax, az] = r[i - 1];
+        const [bx, bz] = r[i];
+        const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1);
+        for (let k = 0; k < n; k++) {
+          const p0: XZ = [ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n];
+          const p1: XZ = [ax + ((bx - ax) * (k + 1)) / n, az + ((bz - az) * (k + 1)) / n];
+          if (!canStep(p0[0], p0[1], p1[0], p1[1])) return `막힘 (${p1[0].toFixed(1)}, ${p1[1].toFixed(1)})`;
+        }
+      }
+      return 'ok';
+    };
+    expect(follow(route)).toBe('ok');
+    expect(follow([...route].reverse())).toBe('ok');
+    // 기울기: 한 경사로가 단차 절반을 오르는 길이 ≥ 12배
+    expect((RAMP.zL - RAMP.z0) / (TERRACE_STEP / 2)).toBeGreaterThanOrEqual(12);
+    // 칸막이·옆면으로는 못 건넘: 서쪽 경사로 중간에서 동쪽 경사로로, 서쪽 경사로에서 서쪽 낮은 단으로
+    expect(follow([[-9.5, 85], [-6, 85]])).not.toBe('ok');
+    expect(follow([[-9.5, 95], [-14, 95]])).not.toBe('ok');
+  });
+
   it('계단 밖 옹벽은 넘을 수 없음', () => {
     const z = 120; // 남쪽 띠 (중학교 쪽)
     expect(walkAcross(z, stepLineX(z) - 15, stepLineX(z) + 20)).toBe(false);

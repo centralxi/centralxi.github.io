@@ -1,7 +1,9 @@
 // 단지 지면 두 단 (추정, 높이 차 근거는 terraceStep.ts): 낮은 단 = 0 m (서쪽 6개 동·중앙광장·중학교 부지·단지 밖),
 // 높은 단 = TERRACE_STEP (단지 경계 안, 단차선 동쪽).
 // 단차선: 분양 배치도(images/wj_arrange_img.jpg) 판독 — 북쪽은 105동과 104·101동 사이 비탈(배치도의 짙은 경계선),
-// 가운데는 중앙광장 동쪽 주민공동시설 외벽, 남쪽은 중학교 부지 동쪽 주민공동시설 띠. 사이 구간은 곧게 이음(추정).
+// 가운데는 중앙광장 동쪽 주민공동시설 외벽, 남쪽은 중학교 부지 동쪽 보행로를 따른 주민공동시설 띠(보행로는 낮은 단 = 길 높이).
+// 그 사이(서쪽 구역 남쪽 경계, 18m 보행자도로 끝)는 휠체어도 다니는 꺾인 경사로(RAMP)가 높은 단을 파고 들어간 자리 (images/wj_arrange_img_web.jpg 판독).
+// 사이 구간은 곧게 이음(추정).
 import { CENTER_STEP_LINES } from './communityCenter';
 import { COMPLEX_BOUNDARY, type XZ } from './model';
 import { TERRACE_STEP } from './terraceStep';
@@ -17,9 +19,18 @@ const NORTH_SLOPE: XZ[] = [
   [-7.7, -62.2],
 ];
 
+/**
+ * 남쪽 경사로 (배치도 판독, 위치·폭 추정): 남북으로 나란한 두 경사로가 남쪽 끝 참(landing)에서 꺾임.
+ * 서쪽 경사로: 북쪽 끝(z0)에서 낮은 단 보행로와 만나 남쪽으로 오름 → 참(높이 절반) → 동쪽 경사로로 북쪽으로 오름 → 북쪽 끝에서 동쪽 높은 단으로 나감.
+ * 한 경사로 33 m에 2.5 m → 약 1:13 (휠체어 경사로 기준 1:12보다 완만).
+ */
+export const RAMP = { x0: -11, x1: -4.5, z0: 71, zL: 104, z1: 107, divider: 0.5 };
+export const RAMP_MID = (RAMP.x0 + RAMP.x1) / 2;
+
 /** 단차선 (북→남, z가 커지는 순) */
 export const STEP_LINE: XZ[] = (() => {
-  const pts = [...NORTH_SLOPE, ...CENTER_STEP_LINES[0], ...CENTER_STEP_LINES[1]];
+  // 경사로 자리는 낮은 단으로 (단차선이 경사로 동쪽 가장자리를 따라 남쪽 끝까지 들어갔다 나옴)
+  const pts = [...NORTH_SLOPE, ...CENTER_STEP_LINES[0], [RAMP.x1, RAMP.z0] as XZ, [RAMP.x1, RAMP.z1] as XZ, ...CENTER_STEP_LINES[1]];
   const last = pts[pts.length - 1];
   pts.push([last[0], 260]);
   for (let i = 1; i < pts.length; i++) if (!(pts[i][1] > pts[i - 1][1])) throw new Error('단차선은 z가 커지는 순이어야 함');

@@ -2,7 +2,8 @@
 // 배치도의 둥근 보행로(중앙광장 둘레의 큰 호)를 따라 광장 쪽으로 유리·목재 외벽을 낸 낮은 건물이 있고, 지붕은 조경 데크다.
 // 위치: 보행로 중심선을 동쪽(광장 반대쪽)으로 띄운 선. 깊이는 가정값(실측 아님).
 // 건축물대장에서 이 시설들은 '지1층' 건물 → 낮은 단(광장) 높이에 있고, 지붕이 높은 단(동쪽 동들의 1층) 지면과 같다 (terraceStep.ts).
-// 남쪽 띠: 배치도에서 같은 보행로가 중학교 부지 동쪽을 따라 주차장 출입구까지 이어지며 '주민공동시설' 표기가 있는 좁은 띠 → 서쪽(중학교 쪽)을 보는 낮은 건물로.
+// 남쪽 띠: 배치도에서 같은 보행로가 중학교 부지 동쪽을 따라 주차장 출입구까지 이어지며 '주민공동시설' 표기가 있는 좁은 띠 → 보행로(낮은 단, 길 높이) 동쪽에서
+// 서쪽(보행로·중학교 쪽)을 보는 낮은 건물로. 그 북쪽(남쪽 경사로 자리)은 띠가 없음.
 import facilities from '../data/facilities.json';
 import type { XZ } from './model';
 import { TERRACE_STEP } from './terraceStep';
@@ -61,12 +62,13 @@ function strip(fromZ: number, toZ: number, offset: number, depth: number): Cente
 
 /** 중앙광장 동쪽 (광장 쪽 외벽은 보행로 동쪽 가장자리 밖) */
 export const COMMUNITY_CENTER = strip(FROM_Z, TO_Z, path.width / 2 + GAP, CC_DEPTH);
-/** 남쪽 띠: 중학교 부지 쪽 (배치도의 띠는 보행로 중심선보다 서쪽 — 외벽을 보행로 서쪽 가장자리에, 깊이 8 m 가정) */
-export const COMMUNITY_CENTER_SOUTH = strip(80, 200, -path.width / 2, 8);
+/** 남쪽 띠: 경사로 남쪽부터 주차장 출입구 쪽까지, 외벽은 보행로 동쪽 가장자리 (깊이 8 m 가정) */
+export const SOUTH_FROM_Z = 109;
+export const COMMUNITY_CENTER_SOUTH = strip(SOUTH_FROM_Z, 200, path.width / 2, 8);
 export const COMMUNITY_CENTERS = [COMMUNITY_CENTER, COMMUNITY_CENTER_SOUTH];
 
 /** 단차선에 쓰는 외벽선: 외벽보다 0.3 m 안쪽 (옹벽 면과 외벽 면이 겹쳐 깜빡이지 않게) */
 export const CENTER_STEP_LINES: XZ[][] = [
   strip(FROM_Z, TO_Z, path.width / 2 + GAP + 0.3, 0).front,
-  strip(80, 200, -path.width / 2 + 0.3, 0).front,
+  strip(SOUTH_FROM_Z, 200, path.width / 2 + 0.3, 0).front,
 ];

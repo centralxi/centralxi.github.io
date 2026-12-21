@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { XZ } from '../domain/model';
-import { groundAt, stepLineX, TERRACE_STEP, UPPER_RING } from '../domain/terrace';
+import { groundAt, RAMP, RAMP_MID, stepLineX, TERRACE_STEP, UPPER_RING } from '../domain/terrace';
 import { STAIR_RUN, STAIRS } from '../domain/walk';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { areaGeometry } from './Environment';
@@ -88,12 +88,51 @@ function stairGeometry(): THREE.BufferGeometry {
   return m;
 }
 
+/** x xa~xb, z za~zb 상자. 밑면 0, 윗면은 za에서 ha → zb에서 hb로 기움 */
+function slab(xa: number, xb: number, za: number, zb: number, ha: number, hb: number): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const zHi = p.getZ(i) > 0;
+    p.setXYZ(i, p.getX(i) < 0 ? xa : xb, p.getY(i) < 0 ? 0 : zHi ? hb : ha, zHi ? zb : za);
+  }
+  g.deleteAttribute('uv');
+  g.deleteAttribute('normal');
+  g.computeVertexNormals();
+  return g;
+}
+
+/** 남쪽 경사로 (domain/terrace.ts RAMP): 두 경사로·참은 바닥, 칸막이·난간은 벽 */
+function rampGeometry(): { floor: THREE.BufferGeometry; wall: THREE.BufferGeometry } {
+  const R = RAMP;
+  const half = TERRACE_STEP / 2;
+  const d = R.divider / 2;
+  const RAIL = 1.0;
+  const floor = mergeGeometries([
+    slab(R.x0, RAMP_MID - d, R.z0, R.zL, 0.02, half), // 서쪽: 낮은 단에서 남쪽으로 오름
+    slab(RAMP_MID + d, R.x1, R.z0, R.zL, TERRACE_STEP, half), // 동쪽: 참에서 북쪽으로 오름
+    slab(R.x0, R.x1, R.zL, R.z1, half, half), // 참
+  ]);
+  const wall = mergeGeometries([
+    slab(RAMP_MID - d, RAMP_MID + d, R.z0, R.zL, TERRACE_STEP + RAIL, half + RAIL), // 칸막이 (동쪽 경사로 난간 높이)
+    slab(R.x0 - 0.25, R.x0, R.z0 + 1.5, R.z1, RAIL + (1.5 / (R.zL - R.z0)) * half, half + RAIL), // 서쪽 난간 (북쪽 입구 쪽은 열림)
+    slab(RAMP_MID + d, R.x1, R.z0 - 0.25, R.z0, TERRACE_STEP + RAIL, TERRACE_STEP + RAIL), // 동쪽 경사로 북쪽 끝 난간
+    slab(R.x0 - 0.25, R.x1, R.z1, R.z1 + 0.25, half + RAIL, half + RAIL), // 참 남쪽 난간
+  ]);
+  return { floor, wall };
+}
+
 export function Terrace() {
   const parts = useMemo(
-    () => ({ top: areaGeometry(UPPER_RING, TERRACE_STEP + 0.05), wall: ringWall(UPPER_RING, 0, TERRACE_STEP + 0.05), stairs: stairGeometry() }),
+    () => ({ top: areaGeometry(UPPER_RING, TERRACE_STEP + 0.05), wall: ringWall(UPPER_RING, 0, TERRACE_STEP + 0.05), stairs: stairGeometry(), ramp: rampGeometry() }),
     [],
   );
-  useEffect(() => () => { parts.top.dispose(); parts.wall.dispose(); parts.stairs.dispose(); }, [parts]);
+  useEffect(
+    () => () => {
+      for (const g of [parts.top, parts.wall, parts.stairs, parts.ramp.floor, parts.ramp.wall]) g.dispose();
+    },
+    [parts],
+  );
   return (
     <group>
       <mesh geometry={parts.top} receiveShadow>
@@ -104,6 +143,12 @@ export function Terrace() {
       </mesh>
       <mesh geometry={parts.stairs} castShadow receiveShadow>
         <meshStandardMaterial color="#d3cfc6" roughness={1} />
+      </mesh>
+      <mesh geometry={parts.ramp.floor} castShadow receiveShadow>
+        <meshStandardMaterial color="#d3cfc6" roughness={1} />
+      </mesh>
+      <mesh geometry={parts.ramp.wall} castShadow receiveShadow>
+        <meshStandardMaterial color={WALL_COLOR} roughness={1} />
       </mesh>
     </group>
   );
