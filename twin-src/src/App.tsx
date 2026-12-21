@@ -44,6 +44,7 @@ export default function App() {
     return day ? m : 10 * 60;
   });
   const [playing, setPlaying] = useState(false);
+  const [showOpts, setShowOpts] = useState(false); // 좁은 화면의 '설정' 펼침
   const [playSpeed, setPlaySpeed] = useState(1);
   const tools = useRef<ViewerTools | null>(null);
   const [selected, setSelected] = useState<number | null>(INITIAL.dong ?? null);
@@ -238,12 +239,16 @@ export default function App() {
         onShotApplied={clearShot}
       />
       <ViewerToolbar tools={tools} canReset={!interior && !walk} />
-      <header className="panel title">
+      <header className={`panel title${showOpts ? ' opts-open' : ''}`}>
         <a className="home-link" href="/" title="위례센트럴자이 첫 화면(분양 당시 자료)으로">
           ← 홈
         </a>
         <h1>위례센트럴자이 3D 단지</h1>
         <span className="muted small">경기도 성남시 수정구 위례광장로 97 · 값마다 확인 상태 표기</span>
+        {/* 좁은 화면에서만 보임: 레이어·화면 설정을 접어 두어 3D 화면을 넓게 */}
+        <button className="opts-toggle" aria-expanded={showOpts} aria-controls="view-opts" onClick={() => setShowOpts((o) => !o)}>
+          {showOpts ? '설정 닫기' : '⚙ 설정'}
+        </button>
         <div className="layers">
           <span className="seg" role="group" aria-label="보기">
             <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} aria-pressed={viewMode === 'mass'}>
@@ -263,6 +268,7 @@ export default function App() {
               조망
             </button>
           </span>
+          <span className="opts" id="view-opts">
           {LAYERS.map((l) => (
             <label key={l.id}>
               <input type="checkbox" checked={layersOn[l.id]} onChange={(e) => setLayersOn((s) => ({ ...s, [l.id]: e.target.checked }))} />
@@ -285,6 +291,7 @@ export default function App() {
             데이터 출처
           </button>
           <CopyLink />
+          </span>
           {!walk && (
             <button className="link" onClick={startWalk} title="사람 눈높이로 단지 안(놀이터·중앙광장 등)을 걸어 다니기">
               단지 산책
