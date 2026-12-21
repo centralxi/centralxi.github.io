@@ -229,16 +229,26 @@ const UNIT_INDEX = new Map(ALL_UNITS.map((u) => [unitKey(u), u]));
 export const findUnit = (r: UnitRef): Unit | undefined => UNIT_INDEX.get(unitKey(r));
 
 /**
- * "3201-1501", "3201동 1501호", "101동 1501", "101 1501" 형식의 호수 문자열을 해석한다.
- * 동 번호는 대장 명칭(3201~3219)과 분양 당시 번호(101~119) 모두 받는다.
+ * 호수 입력 → 동·호 숫자 (동 번호가 맞는지는 보지 않음). 사이트 첫 화면 js/unit-query.js와 같은 규칙 — unitQuery.test.ts가 함께 시험.
+ * 숫자만 6~8자리로 붙여 쓴 경우만 나누고("1011501" → 101·1501, "32011501" → 3201·1501), 그 밖에는 "3201-1501", "3201동 1501호", "101 1501" 꼴.
  */
+export function splitUnitQuery(q: string): { dong: number; ho: number } | null {
+  const t = q.trim();
+  if (/^\d{6,8}$/.test(t)) {
+    const n = t.startsWith('32') && t.length >= 7 ? 4 : 3;
+    return { dong: Number(t.slice(0, n)), ho: Number(t.slice(n)) };
+  }
+  const m = /^(\d{3,4})\s*(?:동)?\s*[-\s]?\s*(\d{3,4})\s*(?:호)?$/.exec(t);
+  return m ? { dong: Number(m[1]), ho: Number(m[2]) } : null;
+}
+
+/** 호수 문자열 → 단지 안 동·호. 동 번호는 대장 명칭(3201~3219)과 분양 당시 번호(101~119) 모두 받는다. */
 export function parseUnitQuery(q: string): UnitRef | null {
-  const m = /^\s*(\d{3,4})\s*(?:동)?\s*[-\s]?\s*(\d{3,4})\s*(?:호)?\s*$/.exec(q);
+  const m = splitUnitQuery(q);
   if (!m) return null;
-  let dong = Number(m[1]);
+  let dong = m.dong;
   if (dong >= 3201 && dong <= 3219) dong = 100 + (dong - 3200);
-  const ho = Number(m[2]);
-  return DONG_BY_ID.has(dong) ? { dong, ho } : null;
+  return DONG_BY_ID.has(dong) ? { dong, ho: m.ho } : null;
 }
 
 export interface UnitPlacement {

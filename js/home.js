@@ -8,20 +8,14 @@
   // 동별 [최고층, 라인별 시작 층] — js/twin-data.js (3D 트윈 자료에서 생성)
   var UNITS = (window.TWIN_DATA && window.TWIN_DATA.UNITS) || {};
 
-  /** "101동 1501호", "101-1501", "3201 1501", "3201동1501" → "3201-1501" (분양 당시 101~119동 = 대장 3201~3219동) */
+  /** "101동 1501호", "101-1501", "3201 1501", "1011501" → "3201-1501" (분양 당시 101~119동 = 대장 3201~3219동). 나누는 규칙은 js/unit-query.js */
   function toUnit(s) {
-    // 숫자만 붙여 쓴 경우: "1011501"·"101803" → 101 + 1501·803, "32011501"·"3201803" → 3201 + …
-    var digits = String(s).replace(/[\s-]/g, '');
-    if (/^\d{6,8}$/.test(digits)) {
-      var n = digits.indexOf('32') === 0 ? 4 : 3;
-      s = digits.slice(0, n) + ' ' + digits.slice(n);
-    }
-    var m = String(s).replace(/\s+/g, ' ').match(/(\d{3,4})\s*동?\s*[- ]?\s*(\d{3,4})\s*호?/);
+    var m = window.splitUnitQuery ? window.splitUnitQuery(s) : null;
     if (!m) return null;
-    var dong = Number(m[1]);
-    var ho = Number(m[2]);
+    var dong = m.dong;
+    var ho = m.ho;
     if (dong >= 101 && dong <= 119) dong += 3100;
-    if (dong < 3201 || dong > 3219) return null;
+    if (dong < 3201 || dong > 3219) return { bad: m.dong + '동은 없습니다 (101~119동 또는 3201~3219동).' };
     var info = UNITS[dong];
     var floor = Math.floor(ho / 100);
     var line = ho % 100;

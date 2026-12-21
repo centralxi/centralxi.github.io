@@ -1,4 +1,4 @@
-// 보기 상태 ↔ 주소 해시 (#v=sun&d=2026-12-21&t=600&u=3201-1003&in=1, 단지 산책은 #walk=1)
+// 보기 상태 ↔ 주소 해시 (#v=sun&d=2026-12-21&t=600&u=3201-1003&in=1, 단지 산책은 #walk=plaza — 예전 번호 #walk=1도 읽음)
 // 해시를 쓰는 이유: GitHub Pages 정적 호스팅이라 경로·검색어를 서버가 처리하지 않고, 해시는 서버로 보내지지도 않음.
 import { DONG_BY_ID, findUnit, parseUnitQuery, type UnitRef } from '../domain/model';
 import type { ViewMode } from '../scene/Viewer';
@@ -73,6 +73,10 @@ export function parseHash(hash: string): UrlState {
     out.cam = { pos: [cam[0], cam[1], cam[2]], target: [cam[3], cam[4], cam[5]] };
   const w = p.get('walk');
   if (w && /^\d{1,2}$/.test(w) && Number(w) >= 1 && Number(w) <= MAX_WALK_PLACE) out.walk = Number(w);
+  else if (w) {
+    const i = WALK_PLACES.findIndex((pl) => pl.slug === w);
+    if (i >= 0) out.walk = i + 1;
+  }
   return out;
 }
 
@@ -88,7 +92,7 @@ export function formatHash(s: UrlState): string {
       if (s.mirrored) p.set('m', '1');
     }
   } else if (s.dong) p.set('dong', dongCode(s.dong));
-  if (s.walk) p.set('walk', String(s.walk));
+  if (s.walk) p.set('walk', WALK_PLACES[s.walk - 1]?.slug ?? String(s.walk));
   const q = p.toString();
   return q ? `#${q}` : '';
 }

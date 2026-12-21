@@ -1,3 +1,4 @@
+import { WALK_PLACES } from '../domain/walk';
 import { describe, expect, it } from 'vitest';
 import { formatHash, parseHash } from './urlState';
 
@@ -23,13 +24,24 @@ describe('주소 해시', () => {
 });
 
 describe('단지 산책 주소', () => {
+  it('#walk=이름 읽기: 장소마다 이름이 하나씩, 예전 번호와 같은 자리', () => {
+    const slugs = WALK_PLACES.map((p) => p.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const s of slugs) expect(s).toMatch(/^[a-z]+(-\d+)?$/);
+    expect(parseHash('#walk=plaza').walk).toBe(1);
+    expect(parseHash('#walk=perspective').walk).toBe(13); // 분양 투시도 링크가 예전에 쓰던 번호
+    expect(parseHash('#walk=nowhere').walk).toBeUndefined();
+    WALK_PLACES.forEach((_, i) => expect(parseHash(formatHash({ walk: i + 1 })).walk).toBe(i + 1));
+  });
+
   it('#walk=번호 읽고 쓰기, 범위 밖은 무시', () => {
     expect(parseHash('#walk=1').walk).toBe(1);
     expect(parseHash('#walk=3').walk).toBe(3);
     expect(parseHash('#walk=0').walk).toBeUndefined();
     expect(parseHash('#walk=99').walk).toBeUndefined();
     expect(parseHash('#walk=abc').walk).toBeUndefined();
-    expect(formatHash({ walk: 2 })).toBe('#walk=2');
+    expect(formatHash({ walk: 2 })).toBe('#walk=gate');
+    expect(formatHash({ walk: 1 })).toBe('#walk=plaza');
     expect(parseHash(formatHash({ walk: 5, date: '2026-12-21' }))).toMatchObject({ walk: 5, date: '2026-12-21' });
   });
 });

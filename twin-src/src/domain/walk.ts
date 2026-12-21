@@ -19,6 +19,8 @@ export interface WalkPose {
 
 export interface WalkPlace {
   label: string;
+  /** 주소 #walk=이름 (번호보다 오래감: 시설이 늘거나 줄어도 바뀌지 않음) */
+  slug: string;
   at: XZ;
   /** 처음 바라보는 방향 (heading과 같은 기준) */
   heading: number;
@@ -149,18 +151,21 @@ export const WALK_PLACES: WalkPlace[] = (() => {
   const out: WalkPlace[] = [];
   // 중앙광장: 분양 중앙광장 투시도(images/wj_eyeview_img4.jpg)와 비슷하게 보이는 자리 — 광장 남동쪽 둥근 보행로 끝에서 북쪽을 봄.
   // 화면을 맞춰 보며 고른 값(추정). 투시도는 눈높이보다 높은 곳에서 그린 그림이라 완전히 같지는 않다.
-  out.push({ label: '중앙광장', at: PLAZA_VIEW.at, heading: PLAZA_VIEW.heading });
+  out.push({ label: '중앙광장', slug: 'plaza', at: PLAZA_VIEW.at, heading: PLAZA_VIEW.heading });
   const gate = areas.find((a) => a.kind === 'paved');
   if (gate) {
     const g = centroid(gate.ring);
     const at: XZ = [g[0] + 20, g[1]];
-    out.push({ label: '주출입구', at, heading: headingTo(at, g) });
+    out.push({ label: '주출입구', slug: 'gate', at, heading: headingTo(at, g) });
   }
+  const perKind = new Map<string, number>();
   for (const s of spots) {
     const c = s.center;
-    out.push({ label: `${s.label} · ${nearDong(c)} 옆`, ...standBefore(c, Math.max(...s.size) / 2 + 5) });
+    const n = (perKind.get(s.kind) ?? 0) + 1;
+    perKind.set(s.kind, n);
+    out.push({ label: `${s.label} · ${nearDong(c)} 옆`, slug: `${s.kind}-${n}`, ...standBefore(c, Math.max(...s.size) / 2 + 5) });
   }
   // 맨 뒤에 붙여 기존 #walk= 번호가 바뀌지 않게
-  out.push({ label: '단지 서쪽 길 (분양 투시도 자리)', ...PERSPECTIVE_VIEW });
+  out.push({ label: '단지 서쪽 길 (분양 투시도 자리)', slug: 'perspective', ...PERSPECTIVE_VIEW });
   return out;
 })();
