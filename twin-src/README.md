@@ -12,6 +12,7 @@ npm run build    # ../twin 에 배포물 생성 → 커밋
 npm run data       # data/raw 원본 → src/data/osm.json, bld.json 재생성
 npm run fetch:bld  # 건축물대장 총괄표제부·표제부 재조회 (twin-src/.env.local 에 DATA_GO_KR_KEY 필요, git 제외)
 npm run fetch:flr  # 건축물대장 층별개요 재조회
+npm run fetch:env  # OSM 하천·녹지·도로 재추출(선택) → npm run data
 npm run plans      # 주택형 평면도 → 내부 모델 데이터(src/data/unit_plans.json, public/plans) 재생성
 npm run lines      # 단지 배치도 → 라인 위치(src/data/line_anchors.json) 재생성 (Python 3 + numpy·scipy·Pillow)
 ```

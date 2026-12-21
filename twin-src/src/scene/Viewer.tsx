@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { COMPLEX_BOUNDARY, DONGS, DONG_BY_ID, findUnit, placeUnit, type UnitRef } from '../domain/model';
 import type { SunState } from '../sun/sun';
 import { DongMesh } from './DongMesh';
+import { DongFacades } from './DongFacades';
 import { useOutlineGeometry } from './Extruded';
 import { LAYERS } from './layers';
 import { SunLight } from './SunLight';
@@ -175,7 +176,13 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
       />
       <Ground />
       <NorthArrow />
-      {viewMode !== 'mass' ? (
+      {interior ? (
+        // 창밖 풍경: 분석 색 대신 외벽 배색(조감도 참고·추정)과 옅은 대기 원근
+        <>
+          <DongFacades hiddenDong={hidden} />
+          <fog attach="fog" args={['#d3dde6', 400, 4500]} />
+        </>
+      ) : viewMode !== 'mass' ? (
         <UnitCells
           hiddenDong={hidden}
           colorFor={viewMode === 'units' ? null : unitColor}

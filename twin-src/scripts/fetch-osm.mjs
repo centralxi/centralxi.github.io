@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const BBOX = [37.4639, 127.1279, 37.4820, 127.1505]; // 남, 서, 북, 동
+import { BBOX } from './fetch-osm-bbox.mjs';
+export { BBOX };
 const b = BBOX.join(',');
 const query = `[out:json][timeout:120];(way["building"](${b});way["landuse"](${b}););out body geom;`;
 const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];

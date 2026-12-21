@@ -77,6 +77,20 @@ export const SOURCES = {
     location: 'https://www.openstreetmap.org/way/930531290',
     terms: 'ODbL 1.0 — 저작자 표시(© OpenStreetMap contributors) 및 파생 DB 동일조건 공개 의무',
   },
+  osmenv: {
+    title: 'OpenStreetMap 주변 환경 (하천 창곡천·장지천, 수면, 녹지·공원, 도로 — Overpass 추출, 기준시각 2026-12-21T04:52Z)',
+    publisher: 'OpenStreetMap contributors',
+    date: '2026-12-21',
+    location: 'https://www.openstreetmap.org/way/857494929',
+    terms: 'ODbL 1.0 — 저작자 표시(© OpenStreetMap contributors) 및 파생 DB 동일조건 공개 의무',
+  },
+  eyeview: {
+    title: '분양 홍보 조감도 (단지 외벽 배색 참고: 흰색·밝은 회색 벽, 주황 포인트, 짙은 갈색 저층부)',
+    publisher: '분양 사이트 (images/wj_eyeview_img.jpg)',
+    date: '분양 당시',
+    location: '/images/wj_eyeview_img.jpg',
+    terms: '분양 홍보 렌더링 — 준공 후 실제 도색과 다를 수 있음',
+  },
 } satisfies Record<string, Source>;
 
 export type SourceId = keyof typeof SOURCES;

@@ -1,11 +1,22 @@
 // 장면 레이어: 켜고 끌 수 있는 독립 구성 요소. 향후 일조 히트맵·조망 분석 결과 등도
 // 같은 형태(LayerDef)로 추가한다.
-import { useMemo, type ComponentType } from 'react';
+import { useEffect, useMemo, type ComponentType } from 'react';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TERRAIN } from '../analysis/terrain';
 import { CONTEXT_BUILDINGS, DONGS } from '../domain/model';
+import { EnvironmentLayer } from './Environment';
+import {
+  CONTEXT_APT_PALETTES,
+  CONTEXT_FLOOR,
+  CONTEXT_OTHER_PALETTES,
+  contextAptTexture,
+  contextOtherTexture,
+  hashIndex,
+  roofGeometry,
+  wallGeometry,
+} from './facades';
 
 export interface LayerProps {
   selectedDong: number | null;
@@ -30,24 +41,32 @@ function extrude(footprint: [number, number][], h: number) {
   return g;
 }
 
+const merge = (list: THREE.BufferGeometry[]) => {
+  if (!list.length) return null;
+  const g = mergeGeometries(list);
+  list.forEach((x) => x.dispose());
+  g?.computeVertexNormals();
+  return g;
+};
+
 // 주변 건물 수백 개를 메시 하나씩 그리면 그리기 호출이 많아 느리다 → 높이 확인 상태별로 형상을 합친다
-function ContextBuildings() {
+function ContextBuildings({ inInterior }: LayerProps) {
   const { known, unknown } = useMemo(() => {
     const k: THREE.BufferGeometry[] = [];
     const u: THREE.BufferGeometry[] = [];
     for (const b of CONTEXT_BUILDINGS) {
       if (b.height.value === null) u.push(extrude(b.footprint, UNKNOWN_HEIGHT_PLACEHOLDER));
-      else k.push(extrude(b.footprint, b.height.value));
+      else if (!inInterior) k.push(extrude(b.footprint, b.height.value));
     }
-    const merge = (list: THREE.BufferGeometry[]) => {
-      if (!list.length) return null;
-      const g = mergeGeometries(list);
-      list.forEach((x) => x.dispose());
-      g?.computeVertexNormals();
-      return g;
-    };
     return { known: merge(k), unknown: merge(u) };
-  }, []);
+  }, [inInterior]);
+  useEffect(
+    () => () => {
+      known?.dispose();
+      unknown?.dispose();
+    },
+    [known, unknown],
+  );
   return (
     <group>
       {known && (
@@ -55,9 +74,56 @@ function ContextBuildings() {
           <meshStandardMaterial color="#b9bcc2" roughness={0.95} />
         </mesh>
       )}
+      {inInterior && <ContextFacades />}
       {unknown && (
         <mesh geometry={unknown} castShadow receiveShadow>
           <meshStandardMaterial color="#c9c2d6" roughness={0.95} transparent opacity={0.6} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/** 세대 내부 창밖용: 주변 건물 외벽에 층·창 무늬 (배색은 추정). 아파트 = 대장·OSM 종류가 apartments이거나 20 m 이상 */
+function ContextFacades() {
+  const groups = useMemo(() => {
+    const walls = new Map<string, THREE.BufferGeometry[]>();
+    const roofs: THREE.BufferGeometry[] = [];
+    for (const b of CONTEXT_BUILDINGS) {
+      const h = b.height.value;
+      if (h === null) continue;
+      const apt = b.kind === 'apartments' || h >= 20;
+      const key = apt ? `a${hashIndex(b.osmId, CONTEXT_APT_PALETTES.length)}` : `o${hashIndex(b.osmId, CONTEXT_OTHER_PALETTES.length)}`;
+      if (!walls.has(key)) walls.set(key, []);
+      walls.get(key)!.push(wallGeometry(b.footprint, h, 1 / CONTEXT_FLOOR));
+      roofs.push(roofGeometry(b.footprint, h));
+    }
+    return {
+      walls: [...walls.entries()].map(([key, list]) => ({
+        key,
+        geometry: merge(list)!,
+        map: key[0] === 'a' ? contextAptTexture(Number(key.slice(1))) : contextOtherTexture(Number(key.slice(1))),
+      })),
+      roof: merge(roofs),
+    };
+  }, []);
+  useEffect(
+    () => () => {
+      groups.walls.forEach((w) => w.geometry.dispose());
+      groups.roof?.dispose();
+    },
+    [groups],
+  );
+  return (
+    <group>
+      {groups.walls.map((w) => (
+        <mesh key={w.key} geometry={w.geometry} castShadow receiveShadow>
+          <meshStandardMaterial map={w.map} roughness={0.9} />
+        </mesh>
+      ))}
+      {groups.roof && (
+        <mesh geometry={groups.roof} castShadow receiveShadow>
+          <meshStandardMaterial color="#9d9a94" roughness={1} />
         </mesh>
       )}
     </group>
@@ -121,5 +187,6 @@ function DongLabels({ selectedDong, inInterior }: LayerProps) {
 export const LAYERS: LayerDef[] = [
   { id: 'labels', label: '동 번호', defaultOn: true, Component: DongLabels },
   { id: 'context', label: '주변 건물 (OSM·건축물대장)', defaultOn: true, Component: ContextBuildings },
+  { id: 'env', label: '하천·녹지·도로 (OSM)', defaultOn: true, Component: EnvironmentLayer },
   { id: 'terrain', label: '산 능선 (지형, 추정)', defaultOn: true, Component: TerrainSkyline },
 ];
