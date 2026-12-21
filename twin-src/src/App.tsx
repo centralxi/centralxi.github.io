@@ -88,18 +88,19 @@ export default function App() {
     };
   }, [inside]);
   // 단지 산책 (사람 눈높이로 단지 안 걷기). 세대 내부 보기와 함께 켜지지 않음
-  const [walkOn, setWalkOn] = useState(false);
+  // walkPlace: 출발 장소 번호(1부터), null = 산책 아님. 주소 #walk=번호로 바로 열 수 있음
+  const [walkPlace, setWalkPlace] = useState<number | null>(INITIAL.walk && !INITIAL.inside ? INITIAL.walk : null);
   const [walkSpeed, setWalkSpeed] = useState(1);
   const walkBase = useMemo(() => {
-    if (!walkOn) return null;
-    const p = WALK_PLACES[0];
+    if (walkPlace === null) return null;
+    const p = WALK_PLACES[walkPlace - 1] ?? WALK_PLACES[0];
     const pose: WalkPose = { x: p.at[0], z: p.at[1], heading: p.heading, teleport: null };
     return { start: { at: p.at, heading: p.heading }, pose };
-  }, [walkOn]);
+  }, [walkPlace]);
   const walk = useMemo<WalkView | null>(() => (walkBase ? { ...walkBase, speed: walkSpeed } : null), [walkBase, walkSpeed]);
   const startWalk = () => {
     setInside(null);
-    setWalkOn(true);
+    setWalkPlace(1);
   };
   const [layersOn, setLayersOn] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, l.defaultOn])));
   const [quality, setQuality] = useState(initialQuality);
@@ -116,6 +117,7 @@ export default function App() {
     unit: selectedUnit ?? undefined,
     inside: !!inside,
     mirrored: inside?.mirrored,
+    walk: walkPlace ?? undefined,
   });
   useEffect(() => {
     if (playing) return;
@@ -131,6 +133,7 @@ export default function App() {
       setSelected(s.dong ?? null);
       setSelectedUnit(s.unit ?? null);
       setInside(s.inside && s.unit ? { unit: s.unit, mirrored: !!s.mirrored } : null);
+      setWalkPlace(s.walk && !s.inside ? s.walk : null);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -273,7 +276,7 @@ export default function App() {
         <UnitSearch onFound={selectUnit} />
       </header>
       {walk ? (
-        <WalkPanel pose={walk.pose} speed={walkSpeed} onSpeed={setWalkSpeed} onExit={() => setWalkOn(false)} />
+        <WalkPanel pose={walk.pose} speed={walkSpeed} onSpeed={setWalkSpeed} onExit={() => setWalkPlace(null)} />
       ) : interior && inside ? (
         <InteriorPanel
           view={interior}
@@ -292,7 +295,7 @@ export default function App() {
       ) : (
         <InfoPanel
           onEnter={(u) => {
-            setWalkOn(false);
+            setWalkPlace(null);
             setInside({ unit: u, mirrored: false });
           }}
           dong={dong}

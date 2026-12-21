@@ -21,3 +21,15 @@ describe('주소 해시', () => {
     expect(parseHash('#in=1')).toEqual({}); // 세대 없이 내부 불가
   });
 });
+
+describe('단지 산책 주소', () => {
+  it('#walk=번호 읽고 쓰기, 범위 밖은 무시', () => {
+    expect(parseHash('#walk=1').walk).toBe(1);
+    expect(parseHash('#walk=3').walk).toBe(3);
+    expect(parseHash('#walk=0').walk).toBeUndefined();
+    expect(parseHash('#walk=99').walk).toBeUndefined();
+    expect(parseHash('#walk=abc').walk).toBeUndefined();
+    expect(formatHash({ walk: 2 })).toBe('#walk=2');
+    expect(parseHash(formatHash({ walk: 5, date: '2026-12-21' }))).toMatchObject({ walk: 5, date: '2026-12-21' });
+  });
+});

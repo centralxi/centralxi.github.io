@@ -1,0 +1,70 @@
+/* 첫 화면 (반응형). 사이트 기존 쪽의 남색·회색 톤을 따름 */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'NanumGothic', '나눔고딕', 'Malgun Gothic', sans-serif; color: #333; background: #f4f5f7; line-height: 1.55; }
+a { color: inherit; }
+h1, h2, h3, p { margin: 0; }
+
+.home-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; padding: 12px max(16px, calc((100% - 1100px) / 2)); background: #fff; border-bottom: 1px solid #ddd; }
+.home-head .logo img { display: block; }
+.home-head nav { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 15px; }
+.home-head nav a { text-decoration: none; padding: 4px 0; color: #34404d; }
+.home-head nav a:first-child { color: #0b5fa5; font-weight: bold; }
+.home-head nav a:hover { text-decoration: underline; }
+
+.hero { position: relative; min-height: 420px; display: flex; align-items: flex-end; background: #1d3550 url("/images/home_hero.jpg") center 30% / cover no-repeat; }
+.hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 24, 42, .82), rgba(10, 24, 42, .15) 70%); }
+.hero-text { position: relative; width: 100%; max-width: 1100px; margin: 0 auto; padding: 32px 16px; color: #fff; }
+.hero h1 { font-size: 38px; letter-spacing: -1px; }
+.hero .addr { margin-top: 4px; font-size: 16px; opacity: .9; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.facts b { font-size: 22px; margin-right: 2px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+
+.btn { display: inline-block; padding: 10px 20px; border-radius: 6px; font-size: 16px; font-weight: bold; text-decoration: none; color: #fff; border: 1px solid rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .12); }
+.btn.primary { background: #f08a1c; border-color: #f08a1c; }
+.btn:hover { filter: brightness(1.08); }
+
+.block { max-width: 1100px; margin: 0 auto; padding: 36px 16px 8px; }
+.block h2 { font-size: 22px; color: #1d3550; }
+.lead { margin-top: 6px; color: #555; }
+.note { margin-top: 12px; font-size: 13px; color: #6b7280; }
+
+.cards { display: grid; gap: 12px; margin-top: 16px; }
+.cards.four { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.cards.five { grid-template-columns: repeat(5, 1fr); }
+.cards.docs { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 900px) {
+	.cards.five { grid-template-columns: repeat(3, 1fr); }
+	.cards.docs { grid-template-columns: repeat(3, 1fr); }
+}
+.card { display: block; padding: 16px; border-radius: 8px; background: #fff; border: 1px solid #e2e5ea; text-decoration: none; }
+a.card:hover { border-color: #0b5fa5; box-shadow: 0 2px 10px rgba(11, 95, 165, .12); }
+.card h3 { font-size: 17px; color: #1d3550; margin-bottom: 4px; }
+.card p { font-size: 14px; color: #555; }
+
+.card.search .search-row { display: flex; gap: 6px; margin-top: 10px; }
+.card.search input { flex: 1; min-width: 0; padding: 8px 10px; font: inherit; font-size: 15px; border: 1px solid #c5cbd3; border-radius: 6px; }
+.card.search button { padding: 8px 12px; font: inherit; font-size: 14px; font-weight: bold; color: #fff; background: #0b5fa5; border: 0; border-radius: 6px; cursor: pointer; }
+.card.search .msg { min-height: 1.4em; margin-top: 6px; font-size: 13px; color: #b3261e; }
+
+.card.type { border-top: 4px solid #ccc; }
+.card.type.t51 { border-top-color: #f2a516; }
+.card.type.t59a { border-top-color: #8e6cc0; }
+.card.type.t59b { border-top-color: #e5739a; }
+.card.type.t74 { border-top-color: #9cc63b; }
+.card.type.t84 { border-top-color: #1e8fd6; }
+.card.type .links { display: flex; gap: 14px; margin-top: 10px; }
+.card.type .links a { color: #0b5fa5; font-weight: bold; text-decoration: none; }
+.card.type .links a:hover { text-decoration: underline; }
+
+.home-foot { margin-top: 40px; padding: 20px max(16px, calc((100% - 1100px) / 2)); font-size: 12px; color: #666; background: #e6e6e6; }
+.home-foot p + p { margin-top: 4px; }
+
+:focus-visible { outline: 2px solid #1d5fa8; outline-offset: 2px; }
+
+@media (max-width: 600px) {
+	.cards.five, .cards.docs { grid-template-columns: repeat(2, 1fr); }
+	.hero { min-height: 340px; }
+	.hero h1 { font-size: 30px; }
+	.home-head nav { font-size: 14px; gap: 2px 14px; }
+}
