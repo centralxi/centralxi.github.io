@@ -90,7 +90,7 @@ export default function App() {
   // 단지 산책 (사람 눈높이로 단지 안 걷기). 세대 내부 보기와 함께 켜지지 않음
   // walkPlace: 출발 장소 번호(1부터), null = 산책 아님. 주소 #walk=번호로 바로 열 수 있음
   const [walkPlace, setWalkPlace] = useState<number | null>(INITIAL.walk && !INITIAL.inside ? INITIAL.walk : null);
-  const [walkSpeed, setWalkSpeed] = useState(1);
+  const [walkSpeed, setWalkSpeed] = useState(4); // 단지가 넓어 4×로 시작 (사용자 결정)
   const walkBase = useMemo(() => {
     if (walkPlace === null) return null;
     const p = WALK_PLACES[walkPlace - 1] ?? WALK_PLACES[0];

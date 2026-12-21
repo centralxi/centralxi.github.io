@@ -124,3 +124,36 @@ export function ShadowUpdater() {
   });
   return null;
 }
+
+/** 1인칭용 하늘: 지평선은 옅고 머리 위로 갈수록 짙은 파랑 (낮). 해가 낮으면 skyColor를 따라 노을·밤색으로 */
+export function SkyDome({ altitude }: { altitude: number }) {
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        uniforms: { top: { value: new THREE.Color() }, bottom: { value: new THREE.Color() } },
+        vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader:
+          'uniform vec3 top;\nuniform vec3 bottom;\nvarying float h;\nvoid main() {\n  float t = pow(clamp(h, 0.0, 1.0), 0.55);\n  gl_FragColor = vec4(mix(bottom, top, t), 1.0);\n  #include <colorspace_fragment>\n}',
+      }),
+    [],
+  );
+  useEffect(() => () => mat.dispose(), [mat]);
+  useEffect(() => {
+    const base = skyColor(altitude);
+    const day = THREE.MathUtils.smoothstep(altitude, 5, 30);
+    mat.uniforms.bottom.value.copy(base).lerp(new THREE.Color('#d6e6f3'), day);
+    mat.uniforms.top.value.copy(base).lerp(new THREE.Color('#1f5fc4'), day * 0.95);
+  }, [altitude, mat]);
+  const camera = useThree((s) => s.camera);
+  const ref = useRef<THREE.Mesh>(null);
+  // 카메라를 따라다녀 끝이 보이지 않게
+  useFrame(() => ref.current?.position.copy(camera.position));
+  return (
+    <mesh ref={ref} material={mat} renderOrder={-2} frustumCulled={false}>
+      <sphereGeometry args={[5000, 32, 16]} />
+    </mesh>
+  );
+}

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import facilities from '../data/facilities.json';
 import { DONGS } from './model';
-import { canWalk, WALK_PLACES } from './walk';
+import { COMMUNITY_CENTER } from './communityCenter';
+import { canWalk, PLAZA_VIEW, WALK_PLACES } from './walk';
 
 describe('단지 산책', () => {
   it('출발 장소는 모두 걸을 수 있는 자리이고 이름이 겹치지 않음', () => {
@@ -28,5 +29,17 @@ describe('단지 산책', () => {
     const p = WALK_PLACES.find((w) => w.label.startsWith(spot.label))!;
     const want = Math.atan2(spot.center[0] - p.at[0], -(spot.center[1] - p.at[1]));
     expect(Math.abs(Math.atan2(Math.sin(p.heading - want), Math.cos(p.heading - want)))).toBeLessThan(1e-6);
+  });
+
+  it('중앙광장 투시도 자리는 첫 출발 장소이고, 주민공동시설은 지나갈 수 없음', () => {
+    expect(WALK_PLACES[0].label).toBe('중앙광장');
+    expect(WALK_PLACES[0].at).toEqual(PLAZA_VIEW.at);
+    const { front, back } = COMMUNITY_CENTER;
+    expect(front.length).toBeGreaterThan(10);
+    const i = Math.floor(front.length / 2);
+    const mid = [(front[i][0] + back[i][0]) / 2, (front[i][1] + back[i][1]) / 2];
+    expect(canWalk(mid[0], mid[1])).toBe(false);
+    // 외벽은 광장(서쪽) 쪽에, 안쪽 선은 동쪽에
+    expect(back[i][0]).toBeGreaterThan(front[i][0]);
   });
 });

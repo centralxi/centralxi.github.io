@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import facilities from '../data/facilities.json';
 import { COMPLEX_BOUNDARY, DONGS, type XZ } from '../domain/model';
+import { COMMUNITY_CENTER } from '../domain/communityCenter';
+import { CommunityCenter } from './CommunityCenter';
 import { areaGeometry, inside, ribbon } from './Environment';
 import type { LayerProps } from './layers';
 
@@ -21,6 +23,11 @@ export interface Spot {
 export const SPOTS = facilities.spots as Spot[];
 const AREAS = facilities.areas as { kind: 'pond' | 'lawn' | 'paved'; label: string; ring: XZ[] }[];
 const PATHS = facilities.paths as { kind: string; label: string; width: number; path: XZ[] }[];
+/** 중앙광장 넓은 잔디 (표현용·추정): 배치도에서 '중앙 광장' 글자가 있는 초록 공간(108동 남쪽·110동 북동쪽·둥근 보행로 서쪽)을
+ *  중앙광장 투시도(images/wj_eyeview_img4.jpg)처럼 나무 없는 잔디로. 경계는 배치도를 보고 손으로 잡은 값 */
+export const OPEN_LAWN: XZ[] = [
+  [-58, 2], [-45, -3], [-20, -3], [1, -3], [2, 10], [0, 30], [-5, 52], [-11, 68], [-14, 80], [-24, 80], [-19, 66], [-18, 29], [-40, 29], [-58, 22],
+];
 
 type Mat = 'post' | 'roof' | 'deck' | 'red' | 'yellow' | 'blue' | 'steel' | 'wood';
 const MAT_COLOR: Record<Mat, string> = {
@@ -95,6 +102,30 @@ function rest(w: number): [THREE.BufferGeometry, Mat][] {
   return out;
 }
 
+/** 벚나무 줄 (표현용): 배치도에서 분홍 나무가 그려진 중앙광장 북쪽 둥근 보행로 양쪽 */
+function cherryTrees(): XZ[] {
+  const p = PATHS.find((x) => x.label === '보행로');
+  if (!p) return [];
+  const out: XZ[] = [];
+  const pts = p.path.filter(([, z]) => z < -45);
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, az] = pts[i];
+    const [bx, bz] = pts[i + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    const nx = -(bz - az) / len;
+    const nz = (bx - ax) / len;
+    for (let d = 0; d < len; d += 7)
+      for (const side of [-1, 1]) {
+        const off = side * (p.width / 2 + 2.2);
+        const x = ax + ((bx - ax) * d) / len + nx * off;
+        const z = az + ((bz - az) * d) / len + nz * off;
+        if (DONGS.some((f) => inside(x, z, f.footprint))) continue;
+        out.push([x, z]);
+      }
+  }
+  return out;
+}
+
 /** 단지 안 나무 자리 (표현용): 동·시설·길·연못을 피해 격자 + 흔들기 */
 function complexTrees(): XZ[] {
   const out: XZ[] = [];
@@ -121,6 +152,8 @@ function complexTrees(): XZ[] {
       if (dongBuf.some((f) => inside(px, pz, f) || near(px, pz, [...f, f[0]], 7))) continue;
       if (PATHS.some((p) => near(px, pz, p.path, p.width / 2 + 2.5))) continue;
       if (AREAS.some((a) => inside(px, pz, a.ring) || near(px, pz, [...a.ring, a.ring[0]], 2.5))) continue;
+      if (inside(px, pz, OPEN_LAWN)) continue;
+      if (inside(px, pz, COMMUNITY_CENTER.ring) || near(px, pz, COMMUNITY_CENTER.front, 4)) continue;
       if (SPOTS.some((sp) => Math.hypot(px - sp.center[0], pz - sp.center[1]) < Math.max(...sp.size) / 2 + 3)) continue;
       out.push([px, pz]);
     }
@@ -128,9 +161,9 @@ function complexTrees(): XZ[] {
 }
 
 const GROUND: { key: string; color: string; order: number }[] = [
-  { key: 'lawn', color: '#9cc27a', order: 6 },
-  { key: 'promenade', color: '#d3cab9', order: 7 },
-  { key: 'paved', color: '#c9c3b8', order: 7 },
+  { key: 'lawn', color: '#74ad3f', order: 6 },
+  { key: 'promenade', color: '#d9d8d3', order: 7 },
+  { key: 'paved', color: '#cfcdc7', order: 7 },
   { key: 'playground', color: '#cf8a62', order: 8 },
   { key: 'fitness', color: '#6e9f86', order: 8 },
   { key: 'rest', color: '#c8b79c', order: 8 },
@@ -150,6 +183,7 @@ export function ComplexFacilities({ inInterior }: LayerProps) {
   const { ground, props, trees } = useMemo(() => {
     const g: Record<string, THREE.BufferGeometry[]> = {};
     const add = (k: string, x: THREE.BufferGeometry | null) => x && (g[k] ??= []).push(x);
+    add('lawn', areaGeometry(OPEN_LAWN, 0.1));
     for (const a of AREAS) {
       add(a.kind, areaGeometry(a.ring, 0.1));
       if (a.kind === 'pond') add('pondEdge', ribbon([...a.ring, a.ring[0]], 1.2, 0.1));
@@ -180,8 +214,12 @@ export function ComplexFacilities({ inInterior }: LayerProps) {
       return out;
     };
     // 나무
-    const pts = complexTrees();
-    const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#6a8d4e', roughness: 0.9, flatShading: true }), pts.length);
+    const cherry = cherryTrees();
+    const pts = [...complexTrees(), ...cherry];
+    const firstCherry = pts.length - cherry.length;
+    const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), pts.length);
+    const greens = ['#5d8a3c', '#6f9a45', '#4f7d39', '#7fa64f'].map((h) => new THREE.Color(h));
+    const pink = new THREE.Color('#efc3d2');
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.2, 1, 5), new THREE.MeshStandardMaterial({ color: '#6b5643', roughness: 1 }), pts.length);
     const mm = new THREE.Matrix4();
     pts.forEach(([x, z], i) => {
@@ -189,6 +227,7 @@ export function ComplexFacilities({ inInterior }: LayerProps) {
       const r = h * 0.3;
       mm.compose(new THREE.Vector3(x, h - r, z), new THREE.Quaternion(), new THREE.Vector3(r, r * 1.15, r));
       crown.setMatrixAt(i, mm);
+      crown.setColorAt(i, i >= firstCherry ? pink : greens[(i * 2654435761) % greens.length]);
       mm.compose(new THREE.Vector3(x, (h - r) / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, h - r, 1));
       trunk.setMatrixAt(i, mm);
     });
@@ -229,6 +268,7 @@ export function ComplexFacilities({ inInterior }: LayerProps) {
           </mesh>
         ) : null,
       )}
+      <CommunityCenter />
       <primitive object={trees.crown} castShadow />
       <primitive object={trees.trunk} />
       {/* 시설 이름 (단지 보기에서 높이 내려다볼 때만; 내리지 않고 숨기는 이유는 DongLabels와 같음) */}

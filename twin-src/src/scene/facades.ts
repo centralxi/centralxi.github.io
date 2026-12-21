@@ -1,6 +1,6 @@
 // 건물 외벽 표현 (세대 내부 창밖 풍경용): 외벽 사각면에 층·창 무늬 텍스처를 입힌다.
-// - 단지 동: 분양 홍보 조감도(images/wj_eyeview_img.jpg)의 배색(흰색·밝은 회색 벽, 주황 포인트 띠, 짙은 갈색 저층부) — 참고.
-//   어느 동이 어떤 배색인지는 확인하지 못해 동마다 돌려 가며 배정(추정)
+// - 단지 동: 분양 홍보 조감도·중앙광장 투시도(images/wj_eyeview_img.jpg, wj_eyeview_img4.jpg)의 배색 — 참고.
+//   밝은 회색 몸체, 동 양 끝 주황·노랑 마감, 짙은 회색 석재 저층부. 어느 동이 어떤 색인지는 확인하지 못해 동마다 돌려 가며 배정(추정)
 // - 주변 아파트·건물: 실제 도색 자료가 없어 흔한 아파트 배색 몇 가지를 건물마다 돌려 씀 — 추정
 // 표현용이며 창 개수·위치는 실제와 다르다.
 import * as THREE from 'three';
@@ -11,8 +11,8 @@ export const BAY_SPAN = 12;
 /** 주변 건물 층고 가정(m) — 텍스처 반복 단위 */
 export const CONTEXT_FLOOR = 3;
 
-/** 외벽 사각면. uv: u = 둘레를 따라 잰 길이 / BAY_SPAN, v = 높이 × vScale */
-export function wallGeometry(footprint: XZ[], h: number, vScale: number): THREE.BufferGeometry {
+/** 외벽 사각면. uv: u = 둘레를 따라 잰 길이 / BAY_SPAN, v = 높이 × vScale. pick: 이 면만 만들기 (가운데 점, 길이) */
+export function wallGeometry(footprint: XZ[], h: number, vScale: number, pick?: (mid: XZ, len: number) => boolean): THREE.BufferGeometry {
   const n = footprint.length;
   let area = 0;
   for (let i = 0; i < n; i++) {
@@ -31,6 +31,7 @@ export function wallGeometry(footprint: XZ[], h: number, vScale: number): THREE.
     const u0 = run / BAY_SPAN;
     const u1 = (run + len) / BAY_SPAN;
     run += len;
+    if (pick && !pick([(x0 + x1) / 2, (z0 + z1) / 2], len)) continue;
     const a = [x0, 0, z0, u0, 0];
     const b = [x1, 0, z1, u1, 0];
     const c = [x1, h, z1, u1, h * vScale];
@@ -96,43 +97,42 @@ function canvasTexture(c: HTMLCanvasElement, repeatT: boolean): THREE.CanvasText
 }
 
 export interface ComplexScheme {
-  wall: string;
-  bayColor: string; // 포인트 띠 색
-  accentBay: number[]; // 띠가 들어가는 칸 (0~3)
-  base: string;
+  body: string; // 몸체 벽
+  accent: string; // 동 양 끝 마감색
+  base: string; // 저층부 석재
 }
 
-/** 조감도 배색 (참고): 흰 벽 + 주황 띠 / 흰 벽 + 회색 띠 / 짙은 갈색 몸체 + 흰 띠 */
+/** 투시도 배색 (참고): 밝은 회색 몸체 + 주황 / 노랑 / 짙은 주황 끝 마감, 짙은 회색 저층부 */
 export const COMPLEX_SCHEMES: ComplexScheme[] = [
-  { wall: '#ecebe6', bayColor: '#d98b3c', accentBay: [0], base: '#625951' },
-  { wall: '#eeeeea', bayColor: '#b8bbbe', accentBay: [0, 3], base: '#625951' },
-  { wall: '#6e5d52', bayColor: '#e9e7e1', accentBay: [1, 2], base: '#4f4842' },
+  { body: '#d5d6d4', accent: '#d27a2e', base: '#56534f' },
+  { body: '#dcdcd9', accent: '#d9b24e', base: '#56534f' },
+  { body: '#cfd1d1', accent: '#e19a3c', base: '#4f4c49' },
 ];
+/** 저층부(석재) 층 수 */
+const BASE_FLOORS = 3;
+/** 동 긴 축 양 끝에서 이 거리 안의 외벽을 끝 마감색으로 (m) */
+export const ACCENT_END = 9;
 
 const complexCache = new Map<string, THREE.CanvasTexture>();
-/** 단지 동 외벽: 건물 전체 높이를 한 장으로 (v 0 = 바닥, 1 = 옥상). 저층 2개 층은 석재 느낌의 짙은 색 */
-export function complexFacadeTexture(scheme: number, floors: number): THREE.CanvasTexture {
-  const key = `${scheme}:${floors}`;
+/** 단지 동 외벽: 건물 전체 높이를 한 장으로 (v 0 = 바닥, 1 = 옥상). 저층 몇 개 층은 석재 느낌의 짙은 색 */
+export function complexFacadeTexture(wall: string, base: string, floors: number): THREE.CanvasTexture {
+  const key = `${wall}:${base}:${floors}`;
   const hit = complexCache.get(key);
   if (hit) return hit;
-  const s = COMPLEX_SCHEMES[scheme % COMPLEX_SCHEMES.length];
   const c = document.createElement('canvas');
   c.width = W;
   c.height = floors * FLOOR_PX;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = s.wall;
+  ctx.fillStyle = wall;
   ctx.fillRect(0, 0, W, c.height);
-  for (const b of s.accentBay) {
-    ctx.fillStyle = s.bayColor;
-    ctx.fillRect((b * W) / 4, 0, W / 4, c.height);
-  }
   for (let f = 0; f < floors; f++) {
     const y = c.height - (f + 1) * FLOOR_PX; // 캔버스는 위가 0 → 아래층부터
-    if (f < 2) {
-      ctx.fillStyle = s.base;
+    const low = f < BASE_FLOORS;
+    if (low) {
+      ctx.fillStyle = base;
       ctx.fillRect(0, y, W, FLOOR_PX);
     }
-    windowRow(ctx, y, FLOOR_PX, '#4b5865', f < 2 ? '#3d3833' : '#d9d8d3');
+    windowRow(ctx, y, FLOOR_PX, '#3f4a55', low ? '#3a3734' : '#5d6266');
     ctx.fillStyle = 'rgba(0,0,0,0.06)'; // 층 줄눈
     ctx.fillRect(0, y + FLOOR_PX - 2, W, 2);
   }

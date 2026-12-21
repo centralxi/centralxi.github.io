@@ -9,7 +9,7 @@ import { DongMesh } from './DongMesh';
 import { DongFacades } from './DongFacades';
 import { useOutlineGeometry } from './Extruded';
 import { LAYERS } from './layers';
-import { fogColor, ShadowUpdater, SunLight } from './SunLight';
+import { fogColor, ShadowUpdater, SkyDome, SunLight } from './SunLight';
 import { UnitCells, type UnitColorFn } from './UnitCells';
 import { Suspense } from 'react';
 import { CEILING_HEIGHT, type InteriorFrame, type UnitPlan } from '../domain/unitInterior';
@@ -107,7 +107,7 @@ function Ground() {
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.05} receiveShadow>
         <shapeGeometry args={[boundaryShape]} />
-        <meshStandardMaterial color="#c3d4a9" roughness={1} />
+        <meshStandardMaterial color="#9fbd7c" roughness={1} />
       </mesh>
       <lineLoop geometry={outline}>
         <lineBasicMaterial color="#5f7a3a" />
@@ -252,6 +252,7 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
         <DongFacades hiddenDong={hidden} />
       </KeepMounted>
       {firstPerson && <fog attach="fog" args={['#d3dde6', 400, 4500]} color={fogColor(sun.altitude)} />}
+      {firstPerson && <SkyDome altitude={sun.altitude} />}
       <group visible={!firstPerson}>
         {viewMode !== 'mass' ? (
           <UnitCells

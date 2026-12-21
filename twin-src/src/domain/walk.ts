@@ -1,5 +1,6 @@
 // 단지 산책 (사람 눈높이로 단지 안 걷기): 출발 장소, 걸을 수 있는 자리
 import facilities from '../data/facilities.json';
+import { COMMUNITY_CENTER } from './communityCenter';
 import { COMPLEX_BOUNDARY, DONGS, type XZ } from './model';
 
 export const WALK_EYE = 1.6; // m, 바닥(단지 지면 0 m 가정) 위 눈높이
@@ -51,11 +52,12 @@ const BOX = [Math.min(...BX) - WALK_MARGIN, Math.max(...BX) + WALK_MARGIN, Math.
 const PONDS = (facilities.areas as unknown as { kind: string; ring: XZ[] }[]).filter((a) => a.kind === 'pond').map((a) => a.ring);
 const BODY = 0.4; // m, 몸 반지름 (벽에서 띄우는 거리)
 
-/** 서 있을 수 있는 자리: 단지(+주변 보도) 범위 안, 동 외곽선·연못 밖 */
+/** 서 있을 수 있는 자리: 단지(+주변 보도) 범위 안, 동 외곽선·연못·주민공동시설 밖 */
 export function canWalk(x: number, z: number): boolean {
   if (x < BOX[0] || x > BOX[1] || z < BOX[2] || z > BOX[3]) return false;
   for (const d of DONGS) if (inPoly(x, z, d.footprint) || distToRing(x, z, d.footprint) < BODY) return false;
   for (const p of PONDS) if (inPoly(x, z, p)) return false;
+  if (inPoly(x, z, COMMUNITY_CENTER.ring) || distToRing(x, z, COMMUNITY_CENTER.ring) < BODY) return false;
   return true;
 }
 
@@ -91,11 +93,16 @@ function standBefore(target: XZ, dist: number): { at: XZ; heading: number } {
 const spots = facilities.spots as unknown as { kind: string; label: string; center: XZ; size: [number, number] }[];
 const areas = facilities.areas as unknown as { kind: string; label: string; ring: XZ[] }[];
 
+/** 중앙광장 투시도 자리 (분양 사이트 단지안내 → 중앙광장 그림을 누르면 여기로) */
+// 방향은 오른쪽 산책 패널에 가려도 주민공동시설이 보이도록 투시도보다 조금 오른쪽(동쪽)으로
+export const PLAZA_VIEW: { at: XZ; heading: number } = { at: [-16, 81], heading: (12 * Math.PI) / 180 };
+
 /** 출발 장소: 중앙광장·주출입구·놀이터·운동시설·휴게소 (배치도 판독 위치, 참고) */
 export const WALK_PLACES: WalkPlace[] = (() => {
   const out: WalkPlace[] = [];
-  const plaza = areas.find((a) => a.kind === 'lawn');
-  if (plaza) out.push({ label: '중앙광장', ...standBefore(centroid(plaza.ring), 30) });
+  // 중앙광장: 분양 중앙광장 투시도(images/wj_eyeview_img4.jpg)와 비슷하게 보이는 자리 — 광장 남동쪽 둥근 보행로 끝에서 북쪽을 봄.
+  // 화면을 맞춰 보며 고른 값(추정). 투시도는 눈높이보다 높은 곳에서 그린 그림이라 완전히 같지는 않다.
+  out.push({ label: '중앙광장', at: PLAZA_VIEW.at, heading: PLAZA_VIEW.heading });
   const gate = areas.find((a) => a.kind === 'paved');
   if (gate) {
     const g = centroid(gate.ring);
