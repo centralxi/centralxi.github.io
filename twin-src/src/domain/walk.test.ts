@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import facilities from '../data/facilities.json';
 import { DONGS } from './model';
 import { COMMUNITY_CENTER } from './communityCenter';
-import { canWalk, PLAZA_VIEW, WALK_PLACES } from './walk';
+import { stepLineX, TERRACE_STEP } from './terrace';
+import { canStep, canWalk, PLAZA_VIEW, STAIRS, walkGround, WALK_PLACES } from './walk';
 
 describe('단지 산책', () => {
   it('출발 장소는 모두 걸을 수 있는 자리이고 이름이 겹치지 않음', () => {
@@ -42,5 +43,32 @@ describe('단지 산책', () => {
     expect(canWalk(mid[0], mid[1])).toBe(false);
     // 외벽은 광장(서쪽) 쪽에, 안쪽 선은 동쪽에
     expect(back[i][0]).toBeGreaterThan(front[i][0]);
+  });
+});
+
+describe('두 단 걷기', () => {
+  const walkAcross = (z: number, from: number, to: number) => {
+    // z 고정, x를 from → to로 0.1 m씩: 한 걸음이라도 막히면 false
+    const step = Math.sign(to - from) * 0.1;
+    for (let x = from; Math.abs(x - to) > 0.1; x += step) if (!canStep(x, z, x + step, z)) return false;
+    return true;
+  };
+  it('계단에서는 낮은 단 ↔ 높은 단을 오갈 수 있고, 지면 높이가 이어짐', () => {
+    for (const s of STAIRS) {
+      const lx = stepLineX(s.at[1]);
+      expect(walkGround(lx - 6, s.at[1])).toBe(0);
+      expect(walkGround(lx + 6, s.at[1])).toBe(TERRACE_STEP);
+    }
+    const s = STAIRS[0];
+    const lx = stepLineX(s.at[1]);
+    expect(walkAcross(s.at[1], lx - 6, lx + 6)).toBe(true);
+  });
+  it('계단 밖 옹벽은 넘을 수 없음', () => {
+    const z = 120; // 남쪽 띠 (중학교 쪽)
+    expect(walkAcross(z, stepLineX(z) - 15, stepLineX(z) + 20)).toBe(false);
+  });
+  it('출발 장소의 눈높이는 그 자리 지면 위', () => {
+    for (const p of WALK_PLACES) expect([0, TERRACE_STEP]).toContain(walkGround(p.at[0], p.at[1]));
+    expect(walkGround(PLAZA_VIEW.at[0], PLAZA_VIEW.at[1])).toBe(0);
   });
 });

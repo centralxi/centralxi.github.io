@@ -2,7 +2,8 @@
 // 위는 흰 띠와 유리 난간, 지붕은 관목을 심은 조경 데크. 표현용 형태이며 창 개수·위치는 실제와 다르다.
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { CC_HEIGHT, COMMUNITY_CENTER } from '../domain/communityCenter';
+import { CC_HEIGHT, COMMUNITY_CENTERS, type CenterStrip } from '../domain/communityCenter';
+import { UPPER_GROUND_COLOR } from './Terrace';
 import type { XZ } from '../domain/model';
 import { areaGeometry } from './Environment';
 
@@ -72,12 +73,23 @@ function facadeTexture() {
 }
 
 export function CommunityCenter() {
+  return (
+    <group>
+      {COMMUNITY_CENTERS.map((c, i) => (
+        <CenterBlock key={i} c={c} seed={7 + i} />
+      ))}
+    </group>
+  );
+}
+
+/** 낮은 단(광장) 쪽으로 낸 외벽 + 지붕(= 높은 단 지면) 가장자리 유리 난간·관목. 뒤쪽은 높은 단 흙 속이라 그리지 않음 */
+function CenterBlock({ c, seed }: { c: CenterStrip; seed: number }) {
   const parts = useMemo(() => {
-    const { front, back, ring } = COMMUNITY_CENTER;
+    const { front, back, ring } = c;
     const rail = strip(front, CC_HEIGHT, CC_HEIGHT + RAIL, 1);
     // 지붕 관목: 지붕 가운데 줄을 따라 (표현용)
     const shrubs: { at: XZ; r: number; c: number }[] = [];
-    let s = 7;
+    let s = seed;
     const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
     front.forEach((f, i) => {
       const b = back[i];
@@ -97,12 +109,12 @@ export function CommunityCenter() {
       backWall: strip(back, 0, CC_HEIGHT, PANEL),
       ends: strip([front[0], back[0]], 0, CC_HEIGHT, PANEL),
       ends2: strip([front[front.length - 1], back[back.length - 1]], 0, CC_HEIGHT, PANEL),
-      roof: areaGeometry(ring, CC_HEIGHT),
+      roof: areaGeometry(ring, CC_HEIGHT + 0.05), // 높은 단 윗면과 같은 높이·색 (단차선이 외벽보다 0.3 m 안쪽이라 그 틈을 덮음)
       rail,
       shrub,
       map: facadeTexture(),
     };
-  }, []);
+  }, [c, seed]);
   useEffect(
     () => () => {
       for (const g of [parts.facade, parts.backWall, parts.ends, parts.ends2, parts.roof, parts.rail]) g.dispose();
@@ -124,7 +136,7 @@ export function CommunityCenter() {
         </mesh>
       ))}
       <mesh geometry={parts.roof} receiveShadow>
-        <meshStandardMaterial color="#6e9a48" roughness={1} side={THREE.DoubleSide} />
+        <meshStandardMaterial color={UPPER_GROUND_COLOR} roughness={1} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={parts.rail}>
         <meshStandardMaterial color="#d8ecef" transparent opacity={0.35} roughness={0.1} side={THREE.DoubleSide} depthWrite={false} />

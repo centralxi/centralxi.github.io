@@ -1,3 +1,4 @@
+import { Terrace, UPPER_GROUND_COLOR } from './Terrace';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -110,11 +111,12 @@ function Ground() {
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.05} receiveShadow>
         <shapeGeometry args={[boundaryShape]} />
-        <meshStandardMaterial color="#9fbd7c" roughness={1} />
+        <meshStandardMaterial color={UPPER_GROUND_COLOR} roughness={1} />
       </mesh>
       <lineLoop geometry={outline}>
         <lineBasicMaterial color="#5f7a3a" />
       </lineLoop>
+      <Terrace />
     </group>
   );
 }
@@ -155,7 +157,7 @@ function FocusRig({ selectedDong, selectedUnit, shot }: { selectedDong: number |
     const p = u && d ? placeUnit(d, u.floor, u.line) : null;
     desiredDistance.current = p ? UNIT_VIEW_DISTANCE : null;
     if (p) goal.current.set(...p.center);
-    else goal.current.set(d ? d.center[0] : 0, d ? (d.height.value ?? 0) / 2 : 0, d ? d.center[1] : 0);
+    else goal.current.set(d ? d.center[0] : 0, d ? (d.baseY.value ?? 0) + (d.height.value ?? 0) / 2 : 0, d ? d.center[1] : 0);
     moving.current = true;
     invalidate(); // 필요할 때만 그리는 모드: 이동 시작 프레임 요청
   }, [selectedDong, selectedUnit, invalidate]);

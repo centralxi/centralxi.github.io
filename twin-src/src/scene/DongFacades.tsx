@@ -38,6 +38,7 @@ export function DongFacades({ hiddenDong }: { hiddenDong: number | null }) {
         // 형상은 한 번만 만들고, 들어가 있는 동만 숨긴다
         return {
           id: d.id,
+          baseY: d.baseY.value ?? 0,
           wall: wallGeometry(footprint, h, 1 / h, (m) => !isEnd(m)),
           end: wallGeometry(footprint, h, 1 / h, isEnd),
           roof: roofGeometry(d.footprint, h),
@@ -61,7 +62,7 @@ export function DongFacades({ hiddenDong }: { hiddenDong: number | null }) {
   return (
     <group>
       {items.map((i) => (
-        <group key={i.id} visible={i.id !== hiddenDong}>
+        <group key={i.id} visible={i.id !== hiddenDong} position-y={i.baseY}>
           <mesh geometry={i.wall} castShadow receiveShadow>
             <meshStandardMaterial map={i.map} roughness={0.85} />
           </mesh>

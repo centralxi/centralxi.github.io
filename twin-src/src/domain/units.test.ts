@@ -1,3 +1,4 @@
+import { TERRACE_STEP } from './terraceStep';
 import { describe, expect, it } from 'vitest';
 import { DONGS, findUnit, parseUnitQuery, placeUnit } from './model';
 import { dir8 } from './unitGeometry';
@@ -54,10 +55,14 @@ describe('호수 검색', () => {
     expect(findUnit({ dong: 102, ho: 101 })).toBeUndefined(); // 1층 부대시설
   });
 
-  it('배치: 층 높이 구간과 중심', () => {
+  it('배치: 층 높이 구간과 중심 (높은 단 동은 단차만큼 위에서 시작)', () => {
     const d = DONGS.find((x) => x.id === 101)!;
     const p = placeUnit(d, 15, 1)!;
-    expect(p.yTop).toBeCloseTo(43.25, 2);
-    expect(p.yBottom).toBeCloseTo(43.25 - 43.25 / 15, 2);
+    expect(d.baseY.value).toBe(TERRACE_STEP);
+    expect(p.yTop).toBeCloseTo(TERRACE_STEP + 43.25, 2);
+    expect(p.yBottom).toBeCloseTo(TERRACE_STEP + 43.25 - 43.25 / 15, 2);
+    const w = DONGS.find((x) => x.id === 108)!;
+    expect(w.baseY.value).toBe(0);
+    expect(placeUnit(w, 1, 1)!.yBottom).toBe(0);
   });
 });

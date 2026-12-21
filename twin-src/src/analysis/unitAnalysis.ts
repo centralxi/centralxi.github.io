@@ -1,4 +1,5 @@
 // 호수별 일조·조망 분석. 모든 결과는 추정치다 (가정은 ASSUMPTIONS에 정리, 화면·문서에 같이 표시).
+import { TERRACE_STEP, UPPER_RING } from '../domain/terrace';
 import { CONTEXT_BUILDINGS, DONGS, ORIGIN, placeUnit, type Dong, type Unit } from '../domain/model';
 import { kstToDate, sunState } from '../sun/sun';
 import { firstHit, makePrism, type Prism, type V3 } from './raycast';
@@ -59,7 +60,10 @@ export function windowPoint(dong: Dong, unit: Unit): WindowPoint | null {
 }
 
 export function buildObstacles(): Prism[] {
-  const out: Prism[] = DONGS.map((d) => makePrism(`dong-${d.id}`, d.footprint, d.height.value ?? 0));
+  // 동은 1층 바닥(높은 단이면 단차만큼 위)부터 옥상까지. 아래 부분은 지면(높은 단)이 막으므로 바닥부터 세운 기둥으로 충분
+  const out: Prism[] = DONGS.map((d) => makePrism(`dong-${d.id}`, d.footprint, (d.baseY.value ?? 0) + (d.height.value ?? 0)));
+  // 높은 단 자체 (옹벽): 낮은 단 동의 저층 창에서 동쪽을 볼 때 가림
+  out.push(makePrism('terrace', UPPER_RING, TERRACE_STEP));
   for (const c of CONTEXT_BUILDINGS) out.push(makePrism(`osm-${c.osmId}`, c.footprint, c.height.value ?? UNKNOWN_CONTEXT_HEIGHT));
   return out;
 }

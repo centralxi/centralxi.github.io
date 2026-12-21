@@ -1,9 +1,10 @@
 // 단지 산책 (사람 눈높이로 단지 안 걷기): 출발 장소, 걸을 수 있는 자리
 import facilities from '../data/facilities.json';
-import { COMMUNITY_CENTER } from './communityCenter';
+import { COMMUNITY_CENTERS } from './communityCenter';
+import { groundAt, stepLineX, TERRACE_STEP } from './terrace';
 import { COMPLEX_BOUNDARY, DONGS, type XZ } from './model';
 
-export const WALK_EYE = 1.6; // m, 바닥(단지 지면 0 m 가정) 위 눈높이
+export const WALK_EYE = 1.6; // m, 발 딛은 지면(walkGround) 위 눈높이
 export const WALK_MARGIN = 60; // m, 단지 경계 바깥으로 더 걸을 수 있는 폭 (주변 보도)
 
 /** 화면 밖 UI(산책 지도)와 주고받는 현재 위치 */
@@ -52,12 +53,35 @@ const BOX = [Math.min(...BX) - WALK_MARGIN, Math.max(...BX) + WALK_MARGIN, Math.
 const PONDS = (facilities.areas as unknown as { kind: string; ring: XZ[] }[]).filter((a) => a.kind === 'pond').map((a) => a.ring);
 const BODY = 0.4; // m, 몸 반지름 (벽에서 띄우는 거리)
 
+/** 두 단을 오가는 계단 (배치도 판독, 위치·폭 추정): 북쪽 105동·101동 사이 비탈길, 중앙광장 주민공동시설 북쪽 끝, 남쪽 보행로 끝 계단 */
+export const STAIRS: { at: XZ; r: number }[] = [
+  { at: [-6.5, -68], r: 7 },
+  { at: [-1.5, -53], r: 5 },
+  { at: [-16, 74], r: 6 },
+];
+const STAIR_RUN = 9; // m, 계단 수평 길이 (단차선 양쪽으로 반씩)
+
+/** 걷는 지면 높이: 계단 안에서는 단차선에서 떨어진 거리에 따라 0 → 단차로 이어지고, 밖에서는 두 단 중 하나 */
+export function walkGround(x: number, z: number): number {
+  for (const s of STAIRS)
+    if (Math.hypot(x - s.at[0], z - s.at[1]) < s.r) {
+      const t = Math.min(1, Math.max(0, (x - stepLineX(z) + STAIR_RUN / 2) / STAIR_RUN));
+      return t * TERRACE_STEP;
+    }
+  return groundAt(x, z);
+}
+
+/** 한 걸음 이동이 가능한지: 갈 자리에 설 수 있고, 지면이 갑자기 0.5 m 넘게 바뀌지 않음(옹벽에서 뛰어내리거나 기어오르지 않음) */
+export function canStep(x0: number, z0: number, x1: number, z1: number): boolean {
+  return canWalk(x1, z1) && Math.abs(walkGround(x1, z1) - walkGround(x0, z0)) < 0.5;
+}
+
 /** 서 있을 수 있는 자리: 단지(+주변 보도) 범위 안, 동 외곽선·연못·주민공동시설 밖 */
 export function canWalk(x: number, z: number): boolean {
   if (x < BOX[0] || x > BOX[1] || z < BOX[2] || z > BOX[3]) return false;
   for (const d of DONGS) if (inPoly(x, z, d.footprint) || distToRing(x, z, d.footprint) < BODY) return false;
   for (const p of PONDS) if (inPoly(x, z, p)) return false;
-  if (inPoly(x, z, COMMUNITY_CENTER.ring) || distToRing(x, z, COMMUNITY_CENTER.ring) < BODY) return false;
+  for (const c of COMMUNITY_CENTERS) if (inPoly(x, z, c.ring) || distToRing(x, z, c.ring) < BODY) return false;
   return true;
 }
 
@@ -95,7 +119,7 @@ const areas = facilities.areas as unknown as { kind: string; label: string; ring
 
 /** 중앙광장 투시도 자리 (분양 사이트 단지안내 → 중앙광장 그림을 누르면 여기로) */
 // 방향은 오른쪽 산책 패널에 가려도 주민공동시설이 보이도록 투시도보다 조금 오른쪽(동쪽)으로
-export const PLAZA_VIEW: { at: XZ; heading: number } = { at: [-16, 81], heading: (12 * Math.PI) / 180 };
+export const PLAZA_VIEW: { at: XZ; heading: number } = { at: [-21, 79], heading: (14 * Math.PI) / 180 };
 
 /** 분양 투시도(images/wj_eyeview_img.jpg) 자리: 단지 북서쪽 모퉁이 밖 큰길에서 남쪽(동들이 왼쪽에 늘어선 방향)을 봄. 화면을 맞춰 보며 고른 값(추정) */
 export const PERSPECTIVE_VIEW: { at: XZ; heading: number } = { at: [-192, -150], heading: (158 * Math.PI) / 180 };

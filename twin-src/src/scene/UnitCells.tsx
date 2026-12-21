@@ -104,7 +104,8 @@ export function UnitCells({ selectedUnit, onSelectUnit, onSelectDong, colorFor =
   return (
     <group>
       {DONGS.filter((d) => d.cells && d.floorHeight.value && d.id !== hiddenDong).map((d) =>
-        d.cells!.map((c) => (
+        <group key={d.id} position-y={d.baseY.value ?? 0}>
+          {d.cells!.map((c) => (
           <LineStack
             key={`${d.id}-${c.line}`}
             dong={d}
@@ -117,7 +118,8 @@ export function UnitCells({ selectedUnit, onSelectUnit, onSelectDong, colorFor =
               else onSelectDong(d.id);
             }}
           />
-        )),
+          ))}
+        </group>,
       )}
     </group>
   );

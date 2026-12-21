@@ -1,4 +1,5 @@
 // 도메인 모델: 렌더링과 무관한 동·호수 데이터. 분석 모듈(일조·조망 등)은 이 모델을 입력으로 쓴다.
+import { TERRACE_STEP } from './terraceStep';
 import osm from '../data/osm.json';
 import bld from '../data/bld.json';
 import { DONG_LAYOUTS, type DongLayout, type UnitType } from '../data/dongs';
@@ -55,6 +56,8 @@ export interface Dong {
   osmId: string;
   footprintLonLat: XZ[]; // [lon, lat], 닫힘점 제외
   footprint: XZ[]; // 로컬 [x, z] m
+  /** 1층 바닥 높이 (m, 낮은 단 지면 = 0). 단지 지면 두 단 (terraceStep.ts) */
+  baseY: Field<number>;
   center: XZ;
   footprintArea: number; // ㎡ (OSM 외곽선 기준 계산값)
   topFloor: Field<number>;
@@ -145,6 +148,10 @@ function buildDong(layout: DongLayout): Dong {
     floorChecks,
     registerFloorsBelow: r?.floorsBelow ?? [],
     cells: lineCellsFor(layout.dong, footprint),
+    baseY:
+      r?.ugrndFlrCnt === 1
+        ? { value: 0, status: 'estimated', source: '건축물대장 지하층수 1 (지하층 번호 지2층뿐) → 낮은 단' }
+        : { value: TERRACE_STEP, status: 'estimated', source: `건축물대장 지하층수 2 → 높은 단, 단차 ${TERRACE_STEP} m 가정` },
     floorHeight: {
       value: Math.round(((height.value ?? 0) / layout.topFloor) * 1000) / 1000,
       status: 'estimated',
@@ -246,6 +253,6 @@ export function placeUnit(dong: Dong, floor: number, line: number): UnitPlacemen
   const cell = dong.cells?.find((c) => c.line === line);
   const h = dong.floorHeight.value;
   if (!cell || !h || cell.polygon.length < 3) return null;
-  const yBottom = (floor - 1) * h;
+  const yBottom = (dong.baseY.value ?? 0) + (floor - 1) * h;
   return { cell, yBottom, yTop: yBottom + h, center: [cell.center[0], yBottom + h / 2, cell.center[1]] };
 }

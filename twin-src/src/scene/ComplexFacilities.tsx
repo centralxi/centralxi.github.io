@@ -1,5 +1,7 @@
 // 단지 안 시설 (분양 배치도 판독, 참고·추정): 어린이놀이터·주민운동시설·휴게소(정자)·중앙광장·연못·보행로.
 // 위치는 배치도 → 장면 아핀 변환(오차 약 4 m), 형태(놀이기구·운동기구·정자)는 표현용 단순 입체. 단지 안 나무도 표현용.
+import { groundAt } from '../domain/terrace';
+import { drapeOnGround } from './Terrace';
 import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
@@ -26,7 +28,7 @@ const PATHS = facilities.paths as { kind: string; label: string; width: number; 
 /** 중앙광장 넓은 잔디 (표현용·추정): 배치도에서 '중앙 광장' 글자가 있는 초록 공간(108동 남쪽·110동 북동쪽·둥근 보행로 서쪽)을
  *  중앙광장 투시도(images/wj_eyeview_img4.jpg)처럼 나무 없는 잔디로. 경계는 배치도를 보고 손으로 잡은 값 */
 export const OPEN_LAWN: XZ[] = [
-  [-58, 2], [-45, -3], [-20, -3], [1, -3], [2, 10], [0, 30], [-5, 52], [-11, 68], [-14, 80], [-24, 80], [-19, 66], [-18, 29], [-40, 29], [-58, 22],
+  [-58, 2], [-45, -3], [-20, -3], [1, -3], [2, 10], [0, 30], [-5, 52], [-11, 68], [-17, 77], [-26, 80], [-19, 66], [-18, 29], [-40, 29], [-58, 22],
 ];
 
 type Mat = 'post' | 'roof' | 'deck' | 'red' | 'yellow' | 'blue' | 'steel' | 'wood';
@@ -201,7 +203,7 @@ export function ComplexFacilities({ inInterior }: LayerProps) {
       ].map(([x, z]) => [cx + x * Math.cos(sp.rot) - z * Math.sin(sp.rot), cz + x * Math.sin(sp.rot) + z * Math.cos(sp.rot)]);
       add(sp.kind, areaGeometry(ring, 0.1));
       const parts = sp.kind === 'playground' ? playground(w) : sp.kind === 'fitness' ? fitness(w) : rest(w);
-      const m = new THREE.Matrix4().makeRotationY(-sp.rot).setPosition(cx, 0, cz);
+      const m = new THREE.Matrix4().makeRotationY(-sp.rot).setPosition(cx, groundAt(cx, cz), cz);
       for (const [geo, mat] of parts) {
         geo.applyMatrix4(m);
         pm[mat].push(geo);
@@ -209,9 +211,9 @@ export function ComplexFacilities({ inInterior }: LayerProps) {
     }
     const merge = (list: THREE.BufferGeometry[]) => {
       if (!list.length) return null;
-      const out = mergeGeometries(list);
+      const merged = mergeGeometries(list);
       list.forEach((x) => x.dispose());
-      return out;
+      return merged;
     };
     // 나무
     const cherry = cherryTrees();
@@ -225,16 +227,25 @@ export function ComplexFacilities({ inInterior }: LayerProps) {
     pts.forEach(([x, z], i) => {
       const h = 5 + ((i * 7919) % 100) / 25; // 5~9 m
       const r = h * 0.3;
-      mm.compose(new THREE.Vector3(x, h - r, z), new THREE.Quaternion(), new THREE.Vector3(r, r * 1.15, r));
+      const y0 = groundAt(x, z);
+      mm.compose(new THREE.Vector3(x, y0 + h - r, z), new THREE.Quaternion(), new THREE.Vector3(r, r * 1.15, r));
       crown.setMatrixAt(i, mm);
       crown.setColorAt(i, i >= firstCherry ? pink : greens[(i * 2654435761) % greens.length]);
-      mm.compose(new THREE.Vector3(x, (h - r) / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, h - r, 1));
+      mm.compose(new THREE.Vector3(x, y0 + (h - r) / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, h - r, 1));
       trunk.setMatrixAt(i, mm);
     });
     crown.computeBoundingSphere();
     trunk.computeBoundingSphere();
     return {
-      ground: Object.fromEntries(Object.entries(g).map(([k, v]) => [k, merge(v)])),
+      ground: Object.fromEntries(
+        Object.entries(g).map(([k, v]) => {
+          const m = merge(v);
+          if (!m) return [k, null];
+          const d = drapeOnGround(m);
+          m.dispose();
+          return [k, d];
+        }),
+      ),
       props: Object.fromEntries(Object.entries(pm).map(([k, v]) => [k, merge(v)])) as Record<Mat, THREE.BufferGeometry | null>,
       trees: { crown, trunk },
     };
@@ -273,7 +284,7 @@ export function ComplexFacilities({ inInterior }: LayerProps) {
       <primitive object={trees.trunk} />
       {/* 시설 이름 (단지 보기에서 높이 내려다볼 때만; 내리지 않고 숨기는 이유는 DongLabels와 같음) */}
       {[...SPOTS.map((s) => ({ label: s.label, at: s.center })), ...AREAS.filter((a) => a.kind !== 'paved').map((a) => ({ label: a.label, at: centroid(a.ring) }))].map((l, i) => (
-        <Html key={i} position={[l.at[0], 6, l.at[1]]} center zIndexRange={[9, 0]} style={{ pointerEvents: 'none', display: inInterior || !high ? 'none' : undefined }}>
+        <Html key={i} position={[l.at[0], groundAt(l.at[0], l.at[1]) + 6, l.at[1]]} center zIndexRange={[9, 0]} style={{ pointerEvents: 'none', display: inInterior || !high ? 'none' : undefined }}>
           <div className="facility-label">{l.label}</div>
         </Html>
       ))}

@@ -1,13 +1,16 @@
 // 중앙광장 동쪽 주민공동시설 (분양 배치도 '주민공동시설' 표기 + 중앙광장 투시도 images/wj_eyeview_img4.jpg, 참고·추정)
 // 배치도의 둥근 보행로(중앙광장 둘레의 큰 호)를 따라 광장 쪽으로 유리·목재 외벽을 낸 낮은 건물이 있고, 지붕은 조경 데크다.
-// 위치: 보행로 중심선을 동쪽(광장 반대쪽)으로 띄운 선. 높이·깊이는 투시도를 보고 정한 가정값(실측 아님).
-// 실제로는 동쪽 지면이 데크 높이만큼 높아 보이지만, 이 모형은 지면을 평평하다고 가정한다.
+// 위치: 보행로 중심선을 동쪽(광장 반대쪽)으로 띄운 선. 깊이는 가정값(실측 아님).
+// 건축물대장에서 이 시설들은 '지1층' 건물 → 낮은 단(광장) 높이에 있고, 지붕이 높은 단(동쪽 동들의 1층) 지면과 같다 (terraceStep.ts).
+// 남쪽 띠: 배치도에서 같은 보행로가 중학교 부지 동쪽을 따라 주차장 출입구까지 이어지며 '주민공동시설' 표기가 있는 좁은 띠 → 서쪽(중학교 쪽)을 보는 낮은 건물로.
 import facilities from '../data/facilities.json';
 import type { XZ } from './model';
+import { TERRACE_STEP } from './terraceStep';
 
-export const CC_HEIGHT = 4.6; // m, 외벽 높이 (가정)
+export const CC_HEIGHT = TERRACE_STEP; // m, 외벽 높이 = 단차 (지붕이 높은 단 지면)
 export const CC_DEPTH = 10; // m, 광장 쪽 외벽에서 안쪽까지 (가정; 동과 겹치는 부분은 동 안에 묻힘)
-const GAP = 0.6; // m, 보행로 가장자리에서 외벽까지
+// m, 보행로 동쪽 가장자리에서 외벽까지 (음수 = 가장자리보다 안쪽). 3201동 남서 모서리가 높은 단에 오도록 2 m 안쪽으로 (배치도 판독 오차 약 4 m 안)
+const GAP = -2.0;
 const FROM_Z = -45; // 투시도에서 건물이 이어지는 구간 (보행로 남북 범위, 추정)
 const TO_Z = 62;
 
@@ -24,9 +27,17 @@ function resample(pts: XZ[], step: number): XZ[] {
   return out;
 }
 
-/** 광장 쪽 외벽선(front)과 안쪽 선(back), 같은 개수의 점 */
-export const COMMUNITY_CENTER = (() => {
-  const pts = resample(path.path, 3).filter(([, z]) => z >= FROM_Z && z <= TO_Z);
+export interface CenterStrip {
+  /** 낮은 단 쪽 외벽선 (북→남) */
+  front: XZ[];
+  /** 높은 단 쪽 안쪽 선 */
+  back: XZ[];
+  ring: XZ[];
+}
+
+/** 보행로 중심선의 z 구간을 동쪽(+x)으로 offset(외벽)·offset+depth(안쪽)만큼 띄운 띠 */
+function strip(fromZ: number, toZ: number, offset: number, depth: number): CenterStrip {
+  const pts = resample(path.path, 3).filter(([, z]) => z >= fromZ && z <= toZ);
   const front: XZ[] = [];
   const back: XZ[] = [];
   pts.forEach((p, i) => {
@@ -42,9 +53,20 @@ export const COMMUNITY_CENTER = (() => {
       nx = -nx;
       nz = -nz;
     }
-    const f = path.width / 2 + GAP;
-    front.push([p[0] + nx * f, p[1] + nz * f]);
-    back.push([p[0] + nx * (f + CC_DEPTH), p[1] + nz * (f + CC_DEPTH)]);
+    front.push([p[0] + nx * offset, p[1] + nz * offset]);
+    back.push([p[0] + nx * (offset + depth), p[1] + nz * (offset + depth)]);
   });
   return { front, back, ring: [...front, ...[...back].reverse()] as XZ[] };
-})();
+}
+
+/** 중앙광장 동쪽 (광장 쪽 외벽은 보행로 동쪽 가장자리 밖) */
+export const COMMUNITY_CENTER = strip(FROM_Z, TO_Z, path.width / 2 + GAP, CC_DEPTH);
+/** 남쪽 띠: 중학교 부지 쪽 (배치도의 띠는 보행로 중심선보다 서쪽 — 외벽을 보행로 서쪽 가장자리에, 깊이 8 m 가정) */
+export const COMMUNITY_CENTER_SOUTH = strip(80, 200, -path.width / 2, 8);
+export const COMMUNITY_CENTERS = [COMMUNITY_CENTER, COMMUNITY_CENTER_SOUTH];
+
+/** 단차선에 쓰는 외벽선: 외벽보다 0.3 m 안쪽 (옹벽 면과 외벽 면이 겹쳐 깜빡이지 않게) */
+export const CENTER_STEP_LINES: XZ[][] = [
+  strip(FROM_Z, TO_Z, path.width / 2 + GAP + 0.3, 0).front,
+  strip(80, 200, -path.width / 2 + 0.3, 0).front,
+];

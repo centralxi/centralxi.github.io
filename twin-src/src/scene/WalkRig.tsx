@@ -1,7 +1,7 @@
 // 단지 산책: 사람 눈높이(1.6 m)로 단지 안을 걷는다. 동 외곽선·연못은 지나갈 수 없음.
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { canWalk, WALK_EYE, type WalkPose } from '../domain/walk';
+import { canStep, canWalk, walkGround, WALK_EYE, type WalkPose } from '../domain/walk';
 import type { XZ } from '../domain/model';
 import { useFirstPersonInput } from './useFirstPersonInput';
 import { useWalkCamera } from './useWalkCamera';
@@ -36,12 +36,12 @@ export function WalkRig({ start, pose, speed }: { start: { at: XZ; heading: numb
     if (f || s) {
       const [dx, dz] = move(f, s, (run ? RUN : WALK) * speed * Math.min(dt, 0.05));
       const [x, z] = pos.current;
-      if (canWalk(x + dx, z + dz)) pos.current = [x + dx, z + dz];
-      else if (canWalk(x + dx, z)) pos.current = [x + dx, z];
-      else if (canWalk(x, z + dz)) pos.current = [x, z + dz];
+      if (canStep(x, z, x + dx, z + dz)) pos.current = [x + dx, z + dz];
+      else if (canStep(x, z, x + dx, z)) pos.current = [x + dx, z];
+      else if (canStep(x, z, x, z + dz)) pos.current = [x, z + dz];
     }
     const [x, z] = pos.current;
-    camera.position.set(x, WALK_EYE, z);
+    camera.position.set(x, walkGround(x, z) + WALK_EYE, z);
     camera.rotation.set(pitch.current, -yaw.current, 0, 'YXZ');
     pose.x = x;
     pose.z = z;

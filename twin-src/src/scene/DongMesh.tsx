@@ -13,7 +13,7 @@ const COLOR = { base: '#e9e4da', hover: '#f4d9a6', selected: '#f0a830' };
 
 export function DongMesh({ dong, selected, onSelect }: Props) {
   const [hover, setHover] = useState(false);
-  const geometry = useExtrudedGeometry(dong.footprint, dong.height.value ?? 0);
+  const geometry = useExtrudedGeometry(dong.footprint, dong.height.value ?? 0, dong.baseY.value ?? 0);
   const color = selected ? COLOR.selected : hover ? COLOR.hover : COLOR.base;
 
   return (

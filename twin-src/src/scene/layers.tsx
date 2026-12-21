@@ -182,7 +182,7 @@ function DongLabels({ selectedDong, inInterior }: LayerProps) {
       {DONGS.map((d) => (
         <Html
           key={d.id}
-          position={[d.center[0], (d.height.value ?? 0) + 4, d.center[1]]}
+          position={[d.center[0], (d.baseY.value ?? 0) + (d.height.value ?? 0) + 4, d.center[1]]}
           center
           zIndexRange={[10, 0]}
           style={{ pointerEvents: 'none', display: inInterior ? 'none' : undefined }}

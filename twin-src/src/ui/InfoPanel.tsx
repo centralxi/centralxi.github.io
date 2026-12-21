@@ -377,6 +377,11 @@ export function InfoPanel({
         <dd>
           <FieldValue field={dong.basementFloors} unit="층" />
         </dd>
+        <dt>1층 바닥</dt>
+        <dd>
+          <FieldValue field={dong.baseY} unit=" m" format={(v) => (v ? `높은 단 +${v}` : '낮은 단 0')} />
+          <div className="small muted">{dong.baseY.source}</div>
+        </dd>
         <dt>건축면적</dt>
         <dd>
           <FieldValue field={dong.registerArchArea} unit=" ㎡" format={(v) => v.toLocaleString()} />
