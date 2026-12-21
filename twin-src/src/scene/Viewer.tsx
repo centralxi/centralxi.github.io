@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -9,12 +9,12 @@ import { DongMesh } from './DongMesh';
 import { DongFacades } from './DongFacades';
 import { useOutlineGeometry } from './Extruded';
 import { LAYERS } from './layers';
-import { fogColor, SunLight } from './SunLight';
+import { fogColor, ShadowUpdater, SunLight } from './SunLight';
 import { UnitCells, type UnitColorFn } from './UnitCells';
 import { Suspense } from 'react';
 import { CEILING_HEIGHT, type InteriorFrame, type UnitPlan } from '../domain/unitInterior';
 import { FirstPersonRig, type PoseStore } from './FirstPersonRig';
-import { UnitInterior } from './UnitInterior';
+import { InteriorLights, UnitInterior } from './UnitInterior';
 import { WalkRig } from './WalkRig';
 import type { WalkPose } from '../domain/walk';
 import type { XZ } from '../domain/model';
@@ -196,17 +196,41 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
   );
 }
 
+/** 처음 show가 true가 된 뒤로는 내리지 않고 보이기만 바꾼다 */
+function KeepMounted({ show, children }: { show: boolean; children: React.ReactNode }) {
+  const [built, setBuilt] = useState(show);
+  useEffect(() => {
+    if (show) setBuilt(true);
+  }, [show]);
+  return built || show ? <group visible={show}>{children}</group> : null;
+}
+
 export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior, walk, quality, tools }: Props) {
   const hidden = interior?.dongId ?? null;
   const firstPerson = !!interior || !!walk;
+  // 실내에서는 그림자 범위를 세대 주변으로 (렌더마다 새 객체를 만들면 SunLight가 매번 그림자 카메라를 다시 설정함)
+  const frame = interior?.frame;
+  const shadowFocus = useMemo(
+    () => (frame ? { center: [frame.origin[0], frame.floorY + CEILING_HEIGHT / 2, frame.origin[1]] as [number, number, number], extent: 30 } : null),
+    [frame],
+  );
   return (
     <Canvas
       shadows
-      // 필요할 때만 그린다(Phase 8): 단지 보기는 조작·상태 변화가 있을 때만, 세대 내부는 걷기·둘러보기 때문에 매 프레임
-      frameloop={firstPerson ? 'always' : 'demand'}
+      // 필요할 때만 그린다: 단지 보기는 조작·상태 변화가 있을 때만, 1인칭은 걷기·둘러보기 입력이 있는 동안만 (useDemandWhileMoving)
+      frameloop="demand"
       dpr={quality === 'low' ? 1 : [1, 2]}
-      onCreated={({ gl, scene }) => {
-        if (import.meta.env.DEV) Object.assign(window, { __twin: { gl, scene } }); // 개발 중 성능 확인용
+      onCreated={({ gl, scene, camera, invalidate, setEvents }) => {
+        // 숨겨 둔(보이기만 끈) 형상은 클릭·가리키기 대상에서 뺀다
+        setEvents({
+          filter: (hits) =>
+            hits.filter((h) => {
+              for (let o: THREE.Object3D | null = h.object; o; o = o.parent) if (!o.visible) return false;
+              return true;
+            }),
+        });
+        // 성능 확인용: 개발 중이거나 주소에 ?perf 가 있을 때만 노출
+        if (import.meta.env.DEV || location.search.includes('perf')) Object.assign(window, { __twin: { gl, scene, camera, invalidate } });
       }}
       camera={{ position: START_CAMERA, fov: 40, near: 1, far: 6000 }}
       onPointerMissed={() => !firstPerson && onSelect(null)}
@@ -216,35 +240,32 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
       <SunLight
         sun={sun}
         shadowMapSize={quality === 'low' ? 2048 : 4096}
-        focus={
-          interior
-            ? { center: [interior.frame.origin[0], interior.frame.floorY + CEILING_HEIGHT / 2, interior.frame.origin[1]], extent: 30 }
-            : null
-        }
+        focus={shadowFocus}
       />
+      <ShadowUpdater />
+      <InteriorLights plan={interior?.plan ?? null} frame={interior?.frame ?? null} />
       <Ground />
       <NorthArrow />
       <ToolsBridge tools={tools} />
-      {firstPerson ? (
-        // 창밖·산책 풍경: 분석 색 대신 외벽 배색(조감도 참고·추정)과 옅은 대기 원근
-        <>
-          <DongFacades hiddenDong={hidden} />
-          <fog attach="fog" args={['#d3dde6', 400, 4500]} color={fogColor(sun.altitude)} />
-        </>
-      ) : viewMode !== 'mass' ? (
-        <UnitCells
-          hiddenDong={hidden}
-          colorFor={viewMode === 'units' ? null : unitColor}
-          selectedDong={selectedDong}
-          selectedUnit={selectedUnit}
-          onSelectUnit={onSelectUnit}
-          onSelectDong={(id) => onSelect(id)}
-        />
-      ) : (
-        DONGS.filter((d) => d.id !== hidden).map((d) => (
-          <DongMesh key={d.id} dong={d} selected={selectedDong === d.id} onSelect={onSelect} />
-        ))
-      )}
+      {/* 1인칭 풍경(외벽 무늬)과 단지 보기(덩어리·세대 셀)는 한 번 만든 뒤 보이기만 바꾼다: 들어가고 나올 때 멈칫하지 않도록 */}
+      <KeepMounted show={firstPerson}>
+        <DongFacades hiddenDong={hidden} />
+      </KeepMounted>
+      {firstPerson && <fog attach="fog" args={['#d3dde6', 400, 4500]} color={fogColor(sun.altitude)} />}
+      <group visible={!firstPerson}>
+        {viewMode !== 'mass' ? (
+          <UnitCells
+            hiddenDong={null}
+            colorFor={viewMode === 'units' ? null : unitColor}
+            selectedDong={selectedDong}
+            selectedUnit={selectedUnit}
+            onSelectUnit={onSelectUnit}
+            onSelectDong={(id) => onSelect(id)}
+          />
+        ) : (
+          DONGS.map((d) => <DongMesh key={d.id} dong={d} selected={selectedDong === d.id} onSelect={onSelect} />)
+        )}
+      </group>
       {LAYERS.filter((l) => layersOn[l.id]).map(({ id, Component }) => (
         <Component key={id} selectedDong={selectedDong} inInterior={firstPerson} />
       ))}

@@ -2,6 +2,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useDisposeOnChange } from './Extruded';
 import { UNIT_TYPES } from '../data/dongs';
 import type { Dong, UnitRef, XZ } from '../domain/model';
 import { DONGS } from '../domain/model';
@@ -54,6 +55,7 @@ function LineStack({
     g.computeVertexNormals();
     return g;
   }, [cell, h]);
+  useDisposeOnChange(geometry);
 
   useLayoutEffect(() => {
     const m = ref.current;

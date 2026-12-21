@@ -34,9 +34,11 @@ export function WalkPanel({
 
   useEffect(() => {
     let raf = 0;
+    let last = '';
     const tick = () => {
       const g = marker.current;
-      if (g) g.setAttribute('transform', `translate(${(pose.x - box.x0) * s} ${(pose.z - box.z0) * s}) rotate(${(pose.heading * 180) / Math.PI})`);
+      const t = `translate(${((pose.x - box.x0) * s).toFixed(1)} ${((pose.z - box.z0) * s).toFixed(1)}) rotate(${((pose.heading * 180) / Math.PI).toFixed(1)})`;
+      if (g && t !== last) g.setAttribute('transform', (last = t)); // 바뀔 때만 DOM 쓰기
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

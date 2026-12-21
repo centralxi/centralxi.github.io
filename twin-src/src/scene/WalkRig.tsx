@@ -5,13 +5,15 @@ import { canWalk, WALK_EYE, type WalkPose } from '../domain/walk';
 import type { XZ } from '../domain/model';
 import { useFirstPersonInput } from './useFirstPersonInput';
 import { useWalkCamera } from './useWalkCamera';
+import { useDemandWhileMoving } from './useDemandWhileMoving';
 
 const WALK = 1.4; // m/s (보통 걸음)
 const RUN = 5.0; // Shift: 단지가 넓어 실내보다 빠르게
 
 export function WalkRig({ start, pose, speed }: { start: { at: XZ; heading: number }; pose: WalkPose; speed: number }) {
   const { camera } = useThree();
-  const { yaw, pitch, step, move } = useFirstPersonInput();
+  const { yaw, pitch, step, move, keysDown } = useFirstPersonInput();
+  useDemandWhileMoving(() => keysDown() || !!pose.teleport || !!(pose.stick && (pose.stick[0] || pose.stick[1])), [start]);
   const pos = useRef<XZ>(start.at);
   useWalkCamera(0.1);
 

@@ -28,12 +28,14 @@ export function InteriorPanel({
 
   useEffect(() => {
     let raf = 0;
+    let last = '';
     const tick = () => {
       const g = marker.current;
       if (g) {
         const x = (pose.u + plan.width / 2) * s;
         const y = H - pose.v * s;
-        g.setAttribute('transform', `translate(${x} ${y}) rotate(${(pose.heading * 180) / Math.PI})`);
+        const t = `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((pose.heading * 180) / Math.PI).toFixed(1)})`;
+        if (t !== last) g.setAttribute('transform', (last = t)); // 바뀔 때만 DOM 쓰기
       }
       raf = requestAnimationFrame(tick);
     };

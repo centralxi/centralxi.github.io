@@ -1,6 +1,6 @@
 // 장면 레이어: 켜고 끌 수 있는 독립 구성 요소. 향후 일조 히트맵·조망 분석 결과 등도
 // 같은 형태(LayerDef)로 추가한다.
-import { useEffect, useMemo, type ComponentType } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -51,15 +51,21 @@ const merge = (list: THREE.BufferGeometry[]) => {
 };
 
 // 주변 건물 수백 개를 메시 하나씩 그리면 그리기 호출이 많아 느리다 → 높이 확인 상태별로 형상을 합친다
+// 1인칭(세대 안·산책)에 들어가고 나올 때마다 형상을 다시 만들면 화면이 멈칫한다 →
+// 한 번 만든 형상은 그대로 두고 보이기만 바꾼다. 외벽 무늬 형상은 처음 1인칭에 들어갈 때 한 번 만든다.
 function ContextBuildings({ inInterior }: LayerProps) {
   const { known, unknown } = useMemo(() => {
     const k: THREE.BufferGeometry[] = [];
     const u: THREE.BufferGeometry[] = [];
     for (const b of CONTEXT_BUILDINGS) {
       if (b.height.value === null) u.push(extrude(b.footprint, UNKNOWN_HEIGHT_PLACEHOLDER));
-      else if (!inInterior) k.push(extrude(b.footprint, b.height.value));
+      else k.push(extrude(b.footprint, b.height.value));
     }
     return { known: merge(k), unknown: merge(u) };
+  }, []);
+  const [facadesBuilt, setFacadesBuilt] = useState(false);
+  useEffect(() => {
+    if (inInterior) setFacadesBuilt(true);
   }, [inInterior]);
   useEffect(
     () => () => {
@@ -71,11 +77,15 @@ function ContextBuildings({ inInterior }: LayerProps) {
   return (
     <group>
       {known && (
-        <mesh geometry={known} castShadow receiveShadow>
+        <mesh geometry={known} castShadow receiveShadow visible={!inInterior}>
           <meshStandardMaterial color="#b9bcc2" roughness={0.95} />
         </mesh>
       )}
-      {inInterior && <ContextFacades />}
+      {(inInterior || facadesBuilt) && (
+        <group visible={!!inInterior}>
+          <ContextFacades />
+        </group>
+      )}
       {unknown && (
         <mesh geometry={unknown} castShadow receiveShadow>
           <meshStandardMaterial color="#c9c2d6" roughness={0.95} transparent opacity={0.6} />
@@ -156,6 +166,7 @@ function TerrainSkyline() {
     g.setIndex(idx);
     return g;
   }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} renderOrder={-1}>
       <meshBasicMaterial color="#8e9c8a" side={THREE.DoubleSide} transparent opacity={0.85} depthWrite={false} fog={false} />

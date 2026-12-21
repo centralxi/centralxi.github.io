@@ -312,9 +312,7 @@ export function InfoPanel({
   if (!dong) {
     return (
       <Sheet className="info" label="단지 정보" collapsedByDefault>
-        <h2>
-          위례센트럴자이 <span className="muted small">현재 이름 {R.bldNm}</span>
-        </h2>
+        <h2>위례센트럴자이</h2>
         <p className="muted">
           {R.newPlatPlc} · {R.platPlc.replace('경기도 성남시 수정구 ', '')} · 위례지구 A2-2블록
         </p>
@@ -336,7 +334,7 @@ export function InfoPanel({
           <dt>사용승인</dt>
           <dd>{ymd(R.useAprDay)}</dd>
         </dl>
-        <p className="small muted">출처: 건축물대장 총괄표제부. 단지명은 대장상 "{R.bldNm}", 2014년 분양 당시 이름은 위례센트럴자이.</p>
+        <p className="small muted">출처: 건축물대장 총괄표제부 (대장상 단지명 "{R.bldNm}").</p>
         <p className="site-links small">
           분양 당시 자료: <a href={OVERVIEW_PAGE}>사업개요</a> · <a href={ARRANGE_PAGE}>동호수 배치도</a> · <a href={EYEVIEW_PAGE}>조감도</a> ·{' '}
           <a href={SUPPLY_PAGE}>공급안내</a> · <a href={GONGGO_PAGE}>입주자모집공고</a>

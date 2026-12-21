@@ -6,7 +6,7 @@ import { COMPLEX_SCHEMES, complexFacadeTexture, roofGeometry, wallGeometry } fro
 export function DongFacades({ hiddenDong }: { hiddenDong: number | null }) {
   const items = useMemo(
     () =>
-      DONGS.filter((d) => d.id !== hiddenDong && d.height.value).map((d) => {
+      DONGS.filter((d) => d.height.value).map((d) => {
         const h = d.height.value!;
         const floors = d.topFloor.value ?? Math.round(h / 2.9);
         return {
@@ -14,22 +14,24 @@ export function DongFacades({ hiddenDong }: { hiddenDong: number | null }) {
           wall: wallGeometry(d.footprint, h, 1 / h),
           roof: roofGeometry(d.footprint, h),
           map: complexFacadeTexture(d.id % COMPLEX_SCHEMES.length, floors),
+          // 형상은 한 번만 만들고, 들어가 있는 동만 숨긴다
         };
       }),
-    [hiddenDong],
+    [],
   );
   useEffect(
     () => () =>
       items.forEach((i) => {
         i.wall.dispose();
         i.roof.dispose();
+        i.map.dispose();
       }),
     [items],
   );
   return (
     <group>
       {items.map((i) => (
-        <group key={i.id}>
+        <group key={i.id} visible={i.id !== hiddenDong}>
           <mesh geometry={i.wall} castShadow receiveShadow>
             <meshStandardMaterial map={i.map} roughness={0.85} />
           </mesh>

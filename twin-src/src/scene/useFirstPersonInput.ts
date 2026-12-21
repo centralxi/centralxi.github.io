@@ -7,7 +7,8 @@ const LOOK_SPEED = 0.004; // rad/px
 const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
 
 export function useFirstPersonInput() {
-  const { gl } = useThree();
+  const { gl, invalidate } = useThree();
+  const dragging = useRef(false);
   const keys = useRef(new Set<string>());
   // 장면 기준 yaw (0 = −z 방향을 봄), pitch
   const yaw = useRef(0);
@@ -15,25 +16,25 @@ export function useFirstPersonInput() {
 
   useEffect(() => {
     const el = gl.domElement;
-    let dragging = false;
     let lx = 0;
     let ly = 0;
     const down = (e: PointerEvent) => {
-      dragging = true;
+      dragging.current = true;
       lx = e.clientX;
       ly = e.clientY;
       el.setPointerCapture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
-      if (!dragging) return;
+      if (!dragging.current) return;
       // 장면을 잡아 끄는 방식 (거리뷰처럼): 오른쪽으로 끌면 왼쪽을 보게 됨
       yaw.current -= (e.clientX - lx) * LOOK_SPEED;
       pitch.current = THREE.MathUtils.clamp(pitch.current + (e.clientY - ly) * LOOK_SPEED, -1.3, 1.3);
       lx = e.clientX;
       ly = e.clientY;
+      invalidate(); // 필요할 때만 그리는 모드: 둘러볼 때 프레임 요청
     };
     const up = (e: PointerEvent) => {
-      dragging = false;
+      dragging.current = false;
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
     };
     const isTyping = (e: KeyboardEvent) => (e.target as HTMLElement)?.tagName === 'INPUT';
@@ -64,7 +65,10 @@ export function useFirstPersonInput() {
       el.style.cursor = '';
       el.style.touchAction = savedTouch;
     };
-  }, [gl]);
+  }, [gl, invalidate]);
+
+  /** 걷기·돌기 키를 누르고 있는지 (누르는 동안 매 프레임 그린다) */
+  const keysDown = () => keys.current.size > 0;
 
   /** 이번 프레임 입력: f = 앞(+)/뒤, s = 오른쪽(+)/왼쪽 (각 −1~1), 빠르게 여부. 방향키 ←→ 회전도 여기서 반영 */
   const step = (dt: number, stick: [number, number] = [0, 0]) => {
@@ -86,5 +90,5 @@ export function useFirstPersonInput() {
     return [((f * fx - s * fz) / len) * mag, ((f * fz + s * fx) / len) * mag];
   };
 
-  return { yaw, pitch, step, move };
+  return { yaw, pitch, step, move, keysDown };
 }

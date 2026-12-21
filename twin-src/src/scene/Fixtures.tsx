@@ -13,7 +13,7 @@ export const FIXTURE_HEIGHTS = { toiletSeat: 0.4, toiletTank: 0.78, basinTop: 0.
 const MATS = ['porcelain', 'chrome', 'dark', 'cabinet', 'kitchenCabinet', 'stone', 'steel', 'cooktop', 'burner'] as const;
 type Mat = (typeof MATS)[number];
 type Part = { g: THREE.BufferGeometry; mat: Mat };
-const BATHROOM_KINDS = new Set(['toilet', 'basin', 'bathtub']);
+export const BATHROOM_KINDS = new Set(['toilet', 'basin', 'bathtub']);
 
 function box(w: number, h: number, d: number, x: number, y: number, z: number) {
   const g = new THREE.BoxGeometry(w, h, d);
@@ -177,8 +177,7 @@ const MAT_PROPS: Record<Mat, THREE.MeshStandardMaterialParameters> = {
   burner: { color: '#6b7076', roughness: 0.4 },
 };
 
-export function Fixtures({ fixtures, glass, ceiling }: { fixtures: PlanFixture[]; glass: Rect[]; ceiling: number }) {
-  const lights = useMemo(() => bathroomCenters(fixtures.filter((f) => BATHROOM_KINDS.has(f.kind))), [fixtures]);
+export function Fixtures({ fixtures, glass }: { fixtures: PlanFixture[]; glass: Rect[] }) {
   const { geo, glassGeo } = useMemo(() => {
     const by = Object.fromEntries(MATS.map((m) => [m, [] as THREE.BufferGeometry[]])) as Record<Mat, THREE.BufferGeometry[]>;
     for (const f of fixtures)
@@ -202,10 +201,6 @@ export function Fixtures({ fixtures, glass, ceiling }: { fixtures: PlanFixture[]
 
   return (
     <group>
-      {/* 욕실 천장등 (표현용) — 거실 보조광이 닿지 않아 설비가 어둡게 보이는 것을 막음 */}
-      {lights.map(([u, v], i) => (
-        <pointLight key={i} position={[u, ceiling - 0.2, -v]} intensity={2.2} distance={3.5} decay={1.5} />
-      ))}
       {MATS.map((m) => {
         const g = geo[m];
         if (!g) return null;

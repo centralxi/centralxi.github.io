@@ -11,6 +11,7 @@ import {
 } from '../domain/unitInterior';
 import { useFirstPersonInput } from './useFirstPersonInput';
 import { useWalkCamera } from './useWalkCamera';
+import { useDemandWhileMoving } from './useDemandWhileMoving';
 
 /** 미니맵 등 화면 밖 UI가 읽는 현재 위치 (평면 좌표 u, v와 평면 기준 바라보는 각) */
 export interface PoseStore {
@@ -39,7 +40,8 @@ export function FirstPersonRig({
   pose: PoseStore;
 }) {
   const { camera } = useThree();
-  const { yaw, pitch, step, move } = useFirstPersonInput();
+  const { yaw, pitch, step, move, keysDown } = useFirstPersonInput();
+  useDemandWhileMoving(() => keysDown() || !!pose.teleport || !!(pose.stick && (pose.stick[0] || pose.stick[1])), [start]);
   const pos = useRef<[number, number]>(start);
   useWalkCamera(0.05);
 

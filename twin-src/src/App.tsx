@@ -143,10 +143,13 @@ export default function App() {
     if (!playing) return;
     let last = performance.now();
     let raf = 0;
+    // 화면 전체를 매 프레임(60회/초) 다시 그리지 않도록 시각은 초당 약 15번만 올린다 (그림자 이동은 그대로 매끄럽게 보임)
     const tick = (now: number) => {
-      const dm = ((now - last) / 1000) * PLAY_MINUTES_PER_SECOND * playSpeed;
-      last = now;
-      setMinutes((m) => (m + dm) % 1440);
+      if (now - last >= 66) {
+        const dm = ((now - last) / 1000) * PLAY_MINUTES_PER_SECOND * playSpeed;
+        last = now;
+        setMinutes((m) => (m + dm) % 1440);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -228,7 +231,7 @@ export default function App() {
           ← 홈
         </a>
         <h1>위례센트럴자이 3D 단지</h1>
-        <span className="muted small">현재 단지명 위례자연앤센트럴자이 · 값마다 확인 상태 표기</span>
+        <span className="muted small">경기도 성남시 수정구 위례광장로 97 · 값마다 확인 상태 표기</span>
         <div className="layers">
           <span className="seg" role="group" aria-label="보기">
             <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} aria-pressed={viewMode === 'mass'}>

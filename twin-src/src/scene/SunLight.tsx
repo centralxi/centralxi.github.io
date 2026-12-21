@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TERRAIN_CHECK_HEIGHT, terrainBlocks } from '../analysis/terrain';
 import type { V3 } from '../analysis/raycast';
@@ -84,4 +84,43 @@ export function SunLight({
       />
     </>
   );
+}
+
+/**
+ * 그림자 지도는 장면이 바뀔 때만 다시 그린다. 건물·나무는 움직이지 않으므로 카메라만 돌리거나 걸을 때는
+ * 지난 그림자 지도를 그대로 쓴다. 그림자를 드리우는 메시 구성(보이는 것·바뀐 것)이나 해 위치·그림자 범위가
+ * 달라지면 다음 프레임에 한 번 다시 그린다.
+ */
+export function ShadowUpdater() {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const last = useRef('');
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    return () => {
+      gl.shadowMap.autoUpdate = true;
+    };
+  }, [gl]);
+  useFrame(() => {
+    let n = 0;
+    let ids = 0;
+    let lights = '';
+    scene.traverseVisible((o) => {
+      if ((o as THREE.Mesh).isMesh && o.castShadow) {
+        n++;
+        ids = (ids + o.id * 2654435761) % 4294967296;
+      } else if ((o as THREE.DirectionalLight).isDirectionalLight && o.castShadow) {
+        const l = o as THREE.DirectionalLight;
+        const c = l.shadow.camera;
+        lights += `${l.position.toArray().map((v) => v.toFixed(2))}|${l.target.position.toArray().map((v) => v.toFixed(2))}|${c.right}|${l.shadow.mapSize.x};`;
+      }
+    });
+    const sig = `${n}:${ids}:${lights}`;
+    if (sig !== last.current) {
+      last.current = sig;
+      gl.shadowMap.needsUpdate = true;
+    }
+  });
+  return null;
 }
