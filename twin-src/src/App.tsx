@@ -19,7 +19,8 @@ import { dateToKstMinutes, dayTimes, KST_OFFSET_MIN, kstToDate, sunState } from 
 import { InfoPanel } from './ui/InfoPanel';
 import { SourcesDialog } from './ui/SourcesDialog';
 import { TimeControls } from './ui/TimeControls';
-import { UnitSearch } from './ui/UnitSearch';
+import { UnitChip } from './ui/UnitChip';
+import { Icon } from './ui/Icon';
 import { formatHash, parseHash, type CameraShot } from './ui/urlState';
 import { initialQuality, saveQuality } from './ui/quality';
 
@@ -32,6 +33,16 @@ function todayKst(): string {
 }
 
 const PLAY_MINUTES_PER_SECOND = 40;
+
+// 위쪽 보기 탭: 단지 보기 방식 4가지 + 산책 + 세대 내부
+const TABS: { id: ViewMode | 'walk' | 'inside'; label: string; title: string }[] = [
+  { id: 'mass', label: '단지', title: '동 덩어리로 단지 보기' },
+  { id: 'units', label: '세대', title: '세대 칸을 주택형 색으로' },
+  { id: 'sun', label: '일조', title: '세대별 일조 시간 (그 날짜, 추정)' },
+  { id: 'view', label: '조망', title: '세대별 열린 조망 (추정)' },
+  { id: 'walk', label: '산책', title: '사람 눈높이로 단지 안 걷기' },
+  { id: 'inside', label: '실내', title: '고른 세대 내부 둘러보기' },
+];
 
 export default function App() {
   const [date, setDate] = useState(() => INITIAL.date ?? todayKst());
@@ -208,7 +219,7 @@ export default function App() {
   useEffect(() => {
     const app = appRef.current;
     if (!app) return;
-    const head = app.querySelector<HTMLElement>('.title');
+    const head = app.querySelector<HTMLElement>('.topbar');
     const time = app.querySelector<HTMLElement>('.time');
     const ro = new ResizeObserver(() => {
       if (head) app.style.setProperty('--header-h', `${head.offsetTop + head.offsetHeight}px`);
@@ -238,68 +249,88 @@ export default function App() {
         shot={shot}
         onShotApplied={clearShot}
       />
-      <ViewerToolbar tools={tools} canReset={!interior && !walk} />
-      <header className={`panel title${showOpts ? ' opts-open' : ''}`}>
-        <a className="home-link" href="/" title="위례센트럴자이 첫 화면(분양 당시 자료)으로">
-          ← 홈
-        </a>
-        <h1>위례센트럴자이 3D 단지</h1>
-        <span className="muted small">경기도 성남시 수정구 위례광장로 97 · 값마다 확인 상태 표기</span>
-        {/* 좁은 화면에서만 보임: 레이어·화면 설정을 접어 두어 3D 화면을 넓게 */}
-        <button className="opts-toggle" aria-expanded={showOpts} aria-controls="view-opts" onClick={() => setShowOpts((o) => !o)}>
-          {showOpts ? '설정 닫기' : '⚙ 설정'}
-        </button>
-        <div className="layers">
-          <span className="seg" role="group" aria-label="보기">
-            <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} aria-pressed={viewMode === 'mass'}>
-              동
+      <header className={`panel topbar${showOpts ? ' opts-open' : ''}`}>
+        <div className="topbar-row">
+          <a className="home-link" href="/" title="위례센트럴자이 첫 화면(분양 당시 자료)으로">
+            ← 홈
+          </a>
+          <h1>
+            위례센트럴자이<span className="h1-sub"> 3D 단지</span>
+          </h1>
+          <span className="muted small addr">경기도 성남시 수정구 위례광장로 97 · 값마다 확인 상태 표기</span>
+          <span className="top-icons">
+            <CopyLink />
+            <button className="icon-btn" onClick={() => setShowSources(true)} title="데이터 출처·확인 상태" aria-label="데이터 출처">
+              <Icon name="info" size={22} />
             </button>
             <button
-              className={viewMode === 'units' ? 'active' : ''}
-              onClick={() => setViewMode('units')}
-              aria-pressed={viewMode === 'units'}
+              className={`icon-btn${showOpts ? ' on' : ''}`}
+              aria-expanded={showOpts}
+              aria-controls="view-opts"
+              onClick={() => setShowOpts((o) => !o)}
+              title="표시 설정 (주변 건물·하천·단지 시설·산 능선·가벼운 화면)"
+              aria-label="표시 설정"
             >
-              세대
-            </button>
-            <button className={viewMode === 'sun' ? 'active' : ''} onClick={() => setViewMode('sun')} aria-pressed={viewMode === 'sun'}>
-              일조
-            </button>
-            <button className={viewMode === 'view' ? 'active' : ''} onClick={() => setViewMode('view')} aria-pressed={viewMode === 'view'}>
-              조망
+              <Icon name="sliders" size={22} />
             </button>
           </span>
-          <span className="opts" id="view-opts">
-          {LAYERS.map((l) => (
-            <label key={l.id}>
-              <input type="checkbox" checked={layersOn[l.id]} onChange={(e) => setLayersOn((s) => ({ ...s, [l.id]: e.target.checked }))} />
-              {l.label}
-            </label>
-          ))}
-          <label title="화면 배율 1·그림자 해상도 절반. 저사양·휴대 기기에서는 처음부터 켜짐">
-            <input
-              type="checkbox"
-              checked={quality === 'low'}
-              onChange={(e) => {
-                const q = e.target.checked ? 'low' : 'high';
-                setQuality(q);
-                saveQuality(q);
-              }}
-            />
-            가벼운 화면
-          </label>
-          <button className="link" onClick={() => setShowSources(true)}>
-            데이터 출처
-          </button>
-          <CopyLink />
-          </span>
-          {!walk && (
-            <button className="link" onClick={startWalk} title="사람 눈높이로 단지 안(놀이터·중앙광장 등)을 걸어 다니기">
-              단지 산책
-            </button>
-          )}
         </div>
-        <UnitSearch onFound={searchUnit} />
+        <nav className="tabs" aria-label="보기">
+          {TABS.map((t) => {
+            const on = t.id === 'walk' ? !!walk : t.id === 'inside' ? !!interior : !walk && !interior && viewMode === t.id;
+            const disabled = t.id === 'inside' && !selectedUnit && !interior;
+            return (
+              <button
+                key={t.id}
+                className={on ? 'active' : ''}
+                aria-pressed={on}
+                disabled={disabled}
+                title={disabled ? '세대를 먼저 고르세요 (호수 검색 또는 세대 칸 누르기)' : t.title}
+                onClick={() => {
+                  if (t.id === 'walk') {
+                    if (!walk) startWalk();
+                  } else if (t.id === 'inside') {
+                    if (!interior && selectedUnit) {
+                      setWalkPlace(null);
+                      setInside({ unit: selectedUnit, mirrored: false });
+                    }
+                  } else {
+                    setWalkPlace(null);
+                    setInside(null);
+                    setViewMode(t.id);
+                  }
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
+        {showOpts && (
+          <div className="opts" id="view-opts">
+            {LAYERS.map((l) => (
+              <label key={l.id}>
+                <input type="checkbox" checked={layersOn[l.id]} onChange={(e) => setLayersOn((s) => ({ ...s, [l.id]: e.target.checked }))} />
+                {l.label}
+              </label>
+            ))}
+            <label title="화면 배율 1·그림자 해상도 절반. 저사양·휴대 기기에서는 처음부터 켜짐">
+              <input
+                type="checkbox"
+                checked={quality === 'low'}
+                onChange={(e) => {
+                  const q = e.target.checked ? 'low' : 'high';
+                  setQuality(q);
+                  saveQuality(q);
+                }}
+              />
+              가벼운 화면
+            </label>
+          </div>
+        )}
       </header>
+      <UnitChip dong={selected} unit={selectedUnit} onFound={searchUnit} />
+      <ViewerToolbar tools={tools} orbit={!interior && !walk} />
       {walk ? (
         <WalkPanel pose={walk.pose} speed={walkSpeed} onSpeed={setWalkSpeed} onExit={() => setWalkPlace(null)} />
       ) : interior && inside ? (
@@ -377,10 +408,10 @@ function CopyLink() {
   };
   return (
     <>
-      <button className="link" onClick={copy} title="세대·날짜·시각·보기 방식을 담은 주소를 복사">
-        링크 복사
+      <button className="icon-btn" onClick={copy} title="세대·날짜·시각·보기 방식을 담은 주소를 복사" aria-label="링크 복사">
+        <Icon name="share" size={22} />
       </button>
-      <span role="status" className="small muted">
+      <span role="status" className="copy-status small">
         {done === 'ok' ? '복사됨' : done === 'fail' ? '복사 실패 — 주소창의 주소를 쓰세요' : ''}
       </span>
     </>

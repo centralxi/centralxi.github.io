@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DONG_BY_ID, findUnit, parseUnitQuery, type UnitRef } from '../domain/model';
 
 /** 호수 검색: "3201-1501", "3201동 1501호", "101동 1501호" */
-export function UnitSearch({ onFound }: { onFound: (u: UnitRef) => void }) {
+export function UnitSearch({ onFound, autoFocus }: { onFound: (u: UnitRef) => void; autoFocus?: boolean }) {
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -29,6 +29,8 @@ export function UnitSearch({ onFound }: { onFound: (u: UnitRef) => void }) {
         onChange={(e) => setQ(e.target.value)}
         placeholder="호수 검색 (예: 3201-1501)"
         aria-label="호수 검색"
+        autoFocus={autoFocus}
+        inputMode="text"
       />
       <button type="submit">찾기</button>
       {msg && <span className="search-msg small">{msg}</span>}
