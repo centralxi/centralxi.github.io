@@ -1,5 +1,5 @@
 /* 동호수 배치도: 배치도 그림 위 각 동을 누르면 3D 트윈에서 그 동을 연다.
-   동 외곽선은 js/twin-data.js(3D 트윈 자료에서 생성, 그림 대비 %, 오차 약 4 m)에 있음. */
+   동 외곽선은 js/twin-data.js(그림 속 세대 칸에서 따낸 선, 그림 대비 %; twin-src/scripts/trace_arrange_outlines.py)에 있음. */
 (function () {
   var data = window.TWIN_DATA;
   var img = document.querySelector('img[src$="/images/wj_arrange_img_web.jpg"], img[src$="/images/wj_arrange_img.jpg"]');
