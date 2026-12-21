@@ -1,7 +1,8 @@
-// 1인칭 입력 (실내 걷기·단지 산책 공용): 드래그로 둘러보기, 키 상태, 터치 조이스틱 값 → 한 프레임의 이동·회전량
+// 1인칭 입력 (실내 걷기·단지 산책 공용): 드래그로 둘러보기, 두 손가락 집기로 확대·축소, 키 상태, 터치 조이스틱 값 → 한 프레임의 이동·회전량
 import { useEffect, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { zoomFov } from './useWalkCamera';
 
 const LOOK_SPEED = 0.004; // rad/px
 const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
@@ -9,7 +10,7 @@ const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
 
 export function useFirstPersonInput() {
-  const { gl, invalidate } = useThree();
+  const { gl, camera, invalidate } = useThree();
   const dragging = useRef(false);
   const keys = useRef(new Set<string>());
   // 장면 기준 yaw (0 = −z 방향을 봄), pitch
@@ -20,24 +21,55 @@ export function useFirstPersonInput() {
     const el = gl.domElement;
     let lx = 0;
     let ly = 0;
+    // 화면에 닿은 손가락(포인터)들: 한 손가락 = 둘러보기, 두 손가락 = 집기(핀치) 확대·축소
+    const pts = new Map<number, [number, number]>();
+    let pinch = 0; // 직전 두 손가락 사이 거리 (px)
+    const gap = () => {
+      const [a, b] = [...pts.values()];
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    };
     const down = (e: PointerEvent) => {
-      dragging.current = true;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* 캡처 실패해도 둘러보기·집기는 계속 */
+      }
+      if (pts.size === 2) {
+        dragging.current = false; // 집는 동안은 둘러보지 않음
+        pinch = gap();
+        return;
+      }
+      dragging.current = pts.size === 1;
       lx = e.clientX;
       ly = e.clientY;
-      el.setPointerCapture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {
+        const d = gap();
+        // 벌리면 확대(시야각 좁힘), 오므리면 축소
+        if (pinch > 0 && d > 0 && zoomFov(camera as THREE.PerspectiveCamera, pinch / d)) invalidate();
+        pinch = d;
+        return;
+      }
       if (!dragging.current) return;
-      // 장면을 잡아 끄는 방식 (거리뷰처럼): 오른쪽으로 끌면 왼쪽을 보게 됨
-      yaw.current -= (e.clientX - lx) * LOOK_SPEED;
-      pitch.current = THREE.MathUtils.clamp(pitch.current + (e.clientY - ly) * LOOK_SPEED, -1.3, 1.3);
+      // 장면을 잡아 끄는 방식 (거리뷰처럼): 오른쪽으로 끌면 왼쪽을 보게 됨. 확대했으면 그만큼 천천히
+      const k = LOOK_SPEED * ((camera as THREE.PerspectiveCamera).fov / 80);
+      yaw.current -= (e.clientX - lx) * k;
+      pitch.current = THREE.MathUtils.clamp(pitch.current + (e.clientY - ly) * k, -1.3, 1.3);
       lx = e.clientX;
       ly = e.clientY;
       invalidate(); // 필요할 때만 그리는 모드: 둘러볼 때 프레임 요청
     };
     const up = (e: PointerEvent) => {
-      dragging.current = false;
+      pts.delete(e.pointerId);
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      // 두 손가락에서 한 손가락이 남으면 그 손가락으로 이어서 둘러보기 (튀지 않게 기준점을 새로)
+      const rest = [...pts.values()];
+      dragging.current = rest.length === 1;
+      if (rest.length === 1) [lx, ly] = rest[0];
     };
     const isTyping = (e: KeyboardEvent) => (e.target as HTMLElement)?.tagName === 'INPUT';
     const kd = (e: KeyboardEvent) => {
@@ -51,6 +83,7 @@ export function useFirstPersonInput() {
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
     window.addEventListener('blur', blur);
@@ -62,13 +95,14 @@ export function useFirstPersonInput() {
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
       window.removeEventListener('keydown', kd);
       window.removeEventListener('keyup', ku);
       window.removeEventListener('blur', blur);
       el.style.cursor = '';
       el.style.touchAction = savedTouch;
     };
-  }, [gl, invalidate]);
+  }, [gl, camera, invalidate]);
 
   /** 걷기·돌기 키를 누르고 있는지 (누르는 동안 매 프레임 그린다) */
   const keysDown = () => keys.current.size > 0;
