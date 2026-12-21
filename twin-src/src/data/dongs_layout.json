@@ -1,0 +1,602 @@
+[
+ {
+  "dong": 101,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 102,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     "부대시설"
+    ]
+   },
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     "부대시설"
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "59B",
+    "from": 2,
+    "below": [
+     "부대시설"
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "dong": 103,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 104,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 105,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "59B",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 106,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59B",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "dong": 107,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59B",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "dong": 108,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "51",
+    "from": 3,
+    "below": [
+     "보육시설",
+     null
+    ]
+   },
+   {
+    "type": "51",
+    "from": 3,
+    "below": [
+     "보육시설",
+     null
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 3,
+    "below": [
+     null,
+     null
+    ]
+   },
+   {
+    "type": "59B",
+    "from": 3,
+    "below": [
+     "부대시설",
+     null
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 109,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59B",
+    "from": 2,
+    "below": [
+     "게스트하우스"
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     "게스트하우스"
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     "게스트하우스"
+    ]
+   }
+  ]
+ },
+ {
+  "dong": 110,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "59B",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 111,
+  "topFloor": 14,
+  "lines": [
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "74",
+    "from": 1
+   },
+   {
+    "type": "74",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 112,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "59B",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 113,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 114,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "74",
+    "from": 1
+   },
+   {
+    "type": "74",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 115,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "dong": 116,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   },
+   {
+    "type": "84",
+    "from": 1
+   }
+  ]
+ },
+ {
+  "dong": 117,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     "부대시설"
+    ]
+   },
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     "부대시설"
+    ]
+   },
+   {
+    "type": "59A",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "59B",
+    "from": 1
+   },
+   {
+    "type": "59A",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "dong": 118,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "74",
+    "from": 1
+   },
+   {
+    "type": "74",
+    "from": 1
+   },
+   {
+    "type": "74",
+    "from": 1
+   },
+   {
+    "type": "74",
+    "from": 3,
+    "below": [
+     null,
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "dong": 119,
+  "topFloor": 15,
+  "lines": [
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     null
+    ]
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 1
+   },
+   {
+    "type": "51",
+    "from": 2,
+    "below": [
+     null
+    ]
+   }
+  ]
+ }
+]

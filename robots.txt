@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://centralxi.github.io/sitemap.xml

@@ -1,0 +1,5 @@
+# GitHub Pages(Jekyll) 설정: 3D 트윈의 소스 폴더는 사이트에 게시하지 않는다.
+# 배포물은 twin/ (twin-src에서 npm run build로 생성)
+exclude:
+  - twin-src
+  - README.md

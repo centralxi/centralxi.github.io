@@ -6,14 +6,13 @@
 	}
 }
 
-@import url("./nanumgothic.css");
 body {
 	font-size: 12px; /* 기본폰트 사이즈 */
 	line-height: 140%; /* 행간 */
 	color: #666;  /* 폰트 컬러 */
 	margin: 0;
 	padding: 0;
-	font-family: "Nanum Gothic", Dotum, sans-serif;
+	font-family: "NanumGothic", "나눔고딕", "Nanum Gothic", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
 	-webkit-text-size-adjust:none;
 }
 a:link				{ color: #666; text-decoration: none; }
@@ -185,8 +184,8 @@ div.sidequick ul li {
 /******************************************************************
 	게시판 공통
 *******************************************************************/
-div.board_list {width:880px; overflow: hidden;}
-div.board_list table {width: 882px; margin: 0 0 0 -1px;}
+div.board_list {width:100%; overflow-x: auto;}
+div.board_list table {width: 100%; margin: 0;}
 div.board_list table thead th { font-size: 13px; color: #fff; padding: 10px; background:#0ccda6; font-weight:700; border-left: 1px solid #eee; border-right: 1px solid #eee; }
 div.board_list table tbody td { text-align: center; padding: 10px; border: 1px solid #d6d6d6; border-top: none; border-left: 1px solid #eee; border-right: 1px solid #eee; }
 div.board_list table tbody td.subj { text-align: left; }
@@ -208,7 +207,7 @@ div.notice_list table tfoot td {padding: 10px 0;  border-bottom: 1px solid #d6d6
 .notice_view table thead th {color:#00a886; font-weight:600; text-align:center; height:40px; line-height:40px;  border-bottom:1px solid #e2e2e2;}
 .notice_view table thead td { background:url(/images/notice_line.gif) no-repeat left bottom; padding:0 20px; color:#464646;  border-bottom:1px solid #e2e2e2;}
 .notice_view table tbody td {border-top:1px solid #b7b7b7;}
-.notice_view table tbody td .notice_data {color:#464646; padding:35px 50px; border-bottom:1pxp solid #e2e2e2; margin-bottom:30px; line-height:20px;}
+.notice_view table tbody td .notice_data {color:#464646; padding:35px 50px; border-bottom:1px solid #e2e2e2; margin-bottom:30px; line-height:20px;}
 .notice_view table tfoot th.prev { background:url(/images/arrow_up.gif) no-repeat 9px center; height:40px; line-height:40px; border-bottom:1px solid #e2e2e2; border-top:1px solid #b7b7b7;} 
 .notice_view table tfoot td.prev { height:40px; line-height:40px; background:url(/images/notice_line.gif) no-repeat left bottom; padding:0 20px; color:#464646;  border-bottom:1px solid #e2e2e2; border-top:1px solid #b7b7b7;}
 .notice_view table tfoot th.next {background:url(/images/arrow_dn.gif) no-repeat 9px center; height:40px; line-height:40px; border-bottom:1px solid #b7b7b7;} 
@@ -542,3 +541,172 @@ div.alternative_winner div.button span {
 div.alternative_winner div.button_center {
 	text-align: center;
 }
+/* ---- 보관본 안내 (2026 정리) ---- */
+p.archive-foot {
+	margin: 10px 0 0;
+	font-size: 12px;
+	color: #555;
+}
+span.ended {
+	position: relative;
+	display: inline-block;
+	opacity: .55;
+}
+span.ended::after {
+	content: "운영 종료";
+	position: absolute;
+	right: 0;
+	top: 0;
+	padding: 1px 5px;
+	font-size: 11px;
+	letter-spacing: 0;
+	color: #fff;
+	background: #8a8f96;
+	border-radius: 3px;
+}
+div.closed-box {
+	margin: 0 0 20px;
+	padding: 14px 18px;
+	line-height: 1.6;
+	border: 1px solid #e6cf8f;
+	background: #fffaf0;
+}
+div.closed-box h4 {
+	margin: 0 0 6px;
+	font-size: 1.15em;
+	color: #333;
+}
+div.closed-box a {
+	text-decoration: underline;
+}
+div.gnb a:focus-visible, div.sidemenu a:focus-visible {
+	outline: 2px solid #1d5fa8;
+	outline-offset: 2px;
+}
+
+/* ---- 3D 트윈 연결 (2026) ---- */
+a.twin-top {
+	position: absolute;
+	top: 26px;
+	left: max(16px, calc(50% - 490px));
+	padding: 5px 10px;
+	font-size: 13px;
+	font-weight: bold;
+	color: #fff !important;
+	background: #f08a1c;
+	border-radius: 4px;
+}
+/* 그림을 누르면 3D 트윈의 비슷한 장면으로 */
+a.img-twin { position: relative; display: inline-block; max-width: 100%; }
+a.img-twin img { display: block; max-width: 100%; height: auto; }
+a.img-twin .img-twin-badge { position: absolute; right: 12px; bottom: 12px; padding: 6px 12px; border-radius: 4px; background: rgba(20,40,70,.78); color: #fff; font-size: 13px; font-weight: bold; }
+a.img-twin:hover .img-twin-badge, a.img-twin:focus .img-twin-badge { background: #e8731f; }
+
+div.twin-box {
+	margin: 0 0 20px;
+	padding: 12px 16px;
+	line-height: 1.6;
+	border: 1px solid #b9d3ea;
+	background: #f2f8fd;
+}
+div.twin-box a.twin-go {
+	display: inline-block;
+	margin-right: 8px;
+	padding: 4px 12px;
+	font-weight: bold;
+	color: #fff !important;
+	background: #0b5fa5;
+	border-radius: 4px;
+}
+p.twin-links {
+	margin: 8px 0 0;
+	font-size: 13px;
+	line-height: 1.8;
+}
+p.twin-links a {
+	color: #0b5fa5 !important;
+	text-decoration: underline !important;
+}
+div.arrange-map {
+	position: relative;
+	display: inline-block;
+	line-height: 0;
+}
+div.arrange-map svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+div.arrange-map polygon {
+	fill: rgba(255, 255, 255, .15);
+	stroke: #fff;
+	stroke-width: 2;
+	stroke-dasharray: 5 3;
+	vector-effect: non-scaling-stroke;
+	cursor: pointer;
+}
+div.arrange-map a:hover polygon, div.arrange-map a:focus polygon {
+	fill: rgba(240, 138, 28, .35);
+	stroke: #f08a1c;
+	stroke-width: 3;
+	stroke-dasharray: none;
+}
+p.twin-hint {
+	margin: 0 0 8px;
+	font-weight: bold;
+	font-size: 13px;
+	color: #0b5fa5;
+}
+
+/* ---- 좁은 화면 (휴대폰·태블릿, 2026) ---- */
+img { max-width: 100%; height: auto; }
+div.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+details.img-text { margin: 10px 0 20px; padding: 10px 14px; line-height: 1.6; border: 1px solid #ddd; background: #fafafa; }
+details.img-text summary { cursor: pointer; font-weight: bold; color: #333; }
+details.img-text table { margin: 8px 0; border-collapse: collapse; font-size: 12px; }
+details.img-text th, details.img-text td { padding: 4px 6px; border: 1px solid #ccc; text-align: center; white-space: nowrap; }
+details.img-text th { background: #eef2f6; }
+details.img-text p, details.img-text li { margin: 4px 0; }
+p.pdf-links a { display: inline-block; margin: 0 8px 8px 0; padding: 6px 12px; font-weight: bold; color: #fff !important; background: #216eae; border-radius: 4px; }
+
+@media screen and (max-width: 900px) {
+	body { font-size: 14px; }
+	div.head { height: auto; }
+	div.head h1 { height: auto; padding: 14px 12px 10px; text-align: left; }
+	a.twin-top { top: 14px; left: auto; right: 12px; }
+	div.gnb, div.head.on div.gnb { height: auto; padding: 0; overflow: visible; background: #1d4f7a; }
+	div.gnb ul.nav { display: flex; flex-wrap: wrap; width: auto; }
+	div.gnb ul li.menu { float: none; flex: 1 1 auto; width: auto; height: auto; margin: 0; }
+	div.gnb ul li.menu strong a { height: auto; padding: 10px 6px; font-size: 14px; white-space: nowrap; border-color: #2f6694; }
+	div.gnb ul li.menu div.submenu { display: none; }
+	div.wrap { width: auto; padding: 0 12px; overflow: visible; }
+	div.sidebar { float: none; width: auto; padding: 12px 0 0; }
+	div.sidebar h2, div.sidequick { display: none; }
+	div.sidemenu { margin: 0; }
+	div.sidemenu ul { display: flex; flex-wrap: wrap; gap: 6px; }
+	div.sidemenu li { margin: 0; }
+	div.sidemenu li a { padding: 6px 10px; border: 1px solid #ccc; border-radius: 14px; }
+	div.body { float: none; width: auto; padding: 12px 0 40px; background: none; }
+	div.location { padding: 0 0 8px; }
+	h3 { font-size: 26px; padding: 0 0 16px; }
+	h4 { font-size: 18px; }
+	div.tab, #tab_eyeview { width: auto; }
+	div.tab ul, #tab_eyeview ul { width: auto; display: flex; flex-wrap: wrap; gap: 2px; }
+	div.tab li, #tab_eyeview li { float: none; width: auto; flex: 1 1 30%; padding: 0; }
+	div.tab li a { padding: 8px 4px; font-size: 13px; }
+	img[style*="width:740px"] { width: 100% !important; }
+	div.arrange-map { display: block; }
+	div.arrange-map img { width: 100%; }
+	div.alternative_winner div.document { padding: 0; }
+	div.footer { padding: 16px 12px; }
+	div.footer a { margin: 6px 6px 0 0; display: inline-block; }
+	div.twin-box a.twin-go { margin-bottom: 4px; }
+}
+table.data { margin: 6px 0 10px; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
+table.data th, table.data td { padding: 4px 8px; border: 1px solid #ccc; text-align: center; white-space: nowrap; }
+table.data th { background: #eef2f6; font-weight: bold; }
+div.text-sum { margin: 24px 0 0; padding: 14px 16px; border: 1px solid #ddd; background: #fafafa; line-height: 1.6; }
+div.text-sum h4 { padding: 0 0 6px; font-size: 17px; }
+p.unit-note, p.src { font-size: 12px; color: #666; }
+p.src a { text-decoration: underline; }
