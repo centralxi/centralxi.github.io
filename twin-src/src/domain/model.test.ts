@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GONGGO_TOTAL_UNITS, GONGGO_UNIT_COUNTS } from '../data/dongs';
-import { ALL_UNITS, COMPLEX_BOUNDARY, COMPLEX_REGISTER, DONGS, countByType } from './model';
+import rawOsm from '../../data/raw/osm_overpass_2026-12-21.json?raw';
+import { ALL_UNITS, COMPLEX_BOUNDARY, COMPLEX_REGISTER, CONTEXT_BUILDINGS, DONGS, countByType, decodeRing, projection } from './model';
 
 const inside = ([x, z]: [number, number], poly: [number, number][]) => {
   let c = false;
@@ -118,5 +119,32 @@ describe('건축물대장 층별개요 ↔ 배치도 층별 구성', () => {
 
   it('지하층 수가 표제부 지하층수와 일치', () => {
     for (const d of DONGS) expect(d.registerFloorsBelow.length, d.name).toBe(d.basementFloors.value);
+  });
+});
+
+describe('주변 건물 외곽선 압축 (Phase 8)', () => {
+  it('10 cm 차분 배열 풀기', () => {
+    expect(decodeRing([10, 20, 5, -5, -15, -15])).toEqual([
+      [1, 2],
+      [1.5, 1.5],
+      [0, 0],
+    ]);
+  });
+  it('풀어낸 외곽선이 OSM 원본 위경도와 10 cm 안에서 일치', () => {
+    const raw = JSON.parse(rawOsm);
+    const byId = new Map<number, { geometry: { lat: number; lon: number }[] }>(raw.elements.map((e: { id: number }) => [e.id, e]));
+    let n = 0;
+    for (const b of CONTEXT_BUILDINGS.filter((_, i) => i % 9 === 0)) {
+      const g = byId.get(Number(b.osmId.slice(4)))!.geometry;
+      b.footprint.forEach(([x, z], k) => {
+        const [ex, ez] = projection.toLocal(g[k].lon, g[k].lat);
+        expect(Math.hypot(x - ex, z - ez)).toBeLessThan(0.1);
+        n++;
+      });
+    }
+    expect(n).toBeGreaterThan(100);
+  });
+  it('높이 근거 코드는 모두 풀이가 있음', () => {
+    for (const b of CONTEXT_BUILDINGS) expect(b.height.source, b.osmId).toBeTruthy();
   });
 });

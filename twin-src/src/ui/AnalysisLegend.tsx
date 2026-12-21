@@ -45,7 +45,13 @@ export function AnalysisLegend({ mode, date, analysis }: { mode: 'sun' | 'view';
           세대 아님(저층 시설 등)
         </li>
       </ul>
-      {!ready && <div className="small">계산 중…</div>}
+      {analysis.error ? (
+        <div className="small warn" role="alert">
+          {analysis.error} <button onClick={() => location.reload()}>새로고침</button>
+        </div>
+      ) : (
+        !ready && <div className="small">계산 중…</div>
+      )}
       {mode === 'sun' && rooms && !analysis.pending && (
         <div className="small">
           거실 참고 기준 충족 {meets.toLocaleString()} / {n.toLocaleString()}세대

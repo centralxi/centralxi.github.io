@@ -142,25 +142,21 @@ for (const w of candidates) {
   }
   let height;
   if (reg && reg.row.heit > 0) {
-    height = { value: reg.row.heit, status: 'verified', source: `건축물대장 표제부 높이 (${reg.row.bldNm || ''} ${reg.row.dongNm || ''}`.trim() + `, ${reg.how})` };
+    height = { value: reg.row.heit, status: 'verified', source: 'bld' };
     stats.matched++;
     stats.how[reg.how] = (stats.how[reg.how] ?? 0) + 1;
     if (t.height && Math.abs(Number(t.height) - reg.row.heit) > 5) mismatch.push(`way/${w.id} OSM ${t.height} m ↔ 대장 ${reg.row.heit} m`);
   } else if (t.height) {
-    height = { value: Number(t.height), status: 'reference', source: 'osm:height' };
+    height = { value: Number(t.height), status: 'reference', source: 'osm' };
     stats.osmHeight++;
   } else if (reg && reg.row.grndFlrCnt > 0) {
-    height = { value: reg.row.grndFlrCnt * FLOOR_HEIGHT_CONTEXT, status: 'estimated', source: `건축물대장 지상 ${reg.row.grndFlrCnt}층 × ${FLOOR_HEIGHT_CONTEXT} m` };
+    height = { value: reg.row.grndFlrCnt * FLOOR_HEIGHT_CONTEXT, status: 'estimated', source: 'bldlv' };
     stats.levels++;
   } else if (t['building:levels']) {
-    height = {
-      value: Number(t['building:levels']) * FLOOR_HEIGHT_CONTEXT,
-      status: 'estimated',
-      source: `osm:building:levels × ${FLOOR_HEIGHT_CONTEXT} m`,
-    };
+    height = { value: Number(t['building:levels']) * FLOOR_HEIGHT_CONTEXT, status: 'estimated', source: 'osmlv' };
     stats.levels++;
   } else {
-    height = { value: null, status: 'unknown', source: 'OSM에 높이·층수 없음, 대장과도 못 맞춤' };
+    height = { value: null, status: 'unknown', source: 'none' };
     stats.unknown++;
   }
   const rg = ring(w);
@@ -171,7 +167,21 @@ for (const w of candidates) {
     stats.dropped++;
     continue;
   }
-  context.push({ osmId: `way/${w.id}`, name: t.name ?? null, kind: t.building, ring: rg, height, dist: Math.round(dist) });
+  // 용량 절약(Phase 8): 외곽선은 단지 원점 기준 로컬 좌표(동·남)를 10 cm 정수로, 첫 점 다음부터는 앞 점과의 차이로 적는다
+  // (닫는 점 제외). 원점·투영식은 뷰어(src/geo/projection.ts)와 같다. 높이 근거는 짧은 코드(뷰어의 CONTEXT_SOURCE가 풀이).
+  const flat = [];
+  let px = 0;
+  let pz = 0;
+  for (const [lon, lat] of rg.slice(0, rg.length - 1)) {
+    const x = Math.round((lon - origin.lon) * kx * 10);
+    const z = Math.round(-(lat - origin.lat) * ky * 10);
+    flat.push(x - px, z - pz);
+    px = x;
+    pz = z;
+  }
+  const c = { i: w.id, k: t.building, h: height.value, s: height.status[0], c: height.source, p: flat };
+  if (t.name) c.n = t.name;
+  context.push(c);
 }
 console.log(
   `주변 건물: 대장 높이 ${stats.matched} (${Object.entries(stats.how)

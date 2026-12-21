@@ -17,6 +17,7 @@ import { SourcesDialog } from './ui/SourcesDialog';
 import { TimeControls } from './ui/TimeControls';
 import { UnitSearch } from './ui/UnitSearch';
 import { formatHash, parseHash } from './ui/urlState';
+import { initialQuality, saveQuality } from './ui/quality';
 
 
 // 처음 열 때 주소 해시의 상태 (공유 링크)
@@ -81,6 +82,7 @@ export default function App() {
     };
   }, [inside]);
   const [layersOn, setLayersOn] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, l.defaultOn])));
+  const [quality, setQuality] = useState(initialQuality);
 
   const sun = useMemo(() => sunState(kstToDate(date, minutes), ORIGIN), [date, minutes]);
 
@@ -183,10 +185,11 @@ export default function App() {
         unitColor={unitColor}
         layersOn={layersOn}
         interior={interior}
+        quality={quality}
       />
       <header className="panel title">
         <h1>위례자연앤센트럴자이 3D 디지털 트윈</h1>
-        <span className="muted small">Phase 7 · 데이터 확인 상태 표기</span>
+        <span className="muted small">Phase 8 · 데이터 확인 상태 표기</span>
         <div className="layers">
           <span className="seg" role="group" aria-label="보기">
             <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} aria-pressed={viewMode === 'mass'}>
@@ -212,6 +215,18 @@ export default function App() {
               {l.label}
             </label>
           ))}
+          <label title="화면 배율 1·그림자 해상도 절반. 저사양·휴대 기기에서는 처음부터 켜짐">
+            <input
+              type="checkbox"
+              checked={quality === 'low'}
+              onChange={(e) => {
+                const q = e.target.checked ? 'low' : 'high';
+                setQuality(q);
+                saveQuality(q);
+              }}
+            />
+            가벼운 화면
+          </label>
           <button className="link" onClick={() => setShowSources(true)}>
             데이터 출처
           </button>

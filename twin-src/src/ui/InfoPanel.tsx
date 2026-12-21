@@ -85,7 +85,7 @@ function UnitAnalysis({ unit, analysis, date, minutes }: { unit: UnitRef; analys
             </div>
           </>
         ) : (
-          <span className="muted small">계산 중…</span>
+          <span className={`small ${analysis.error ? 'warn' : 'muted'}`}>{analysis.error ?? '계산 중…'}</span>
         )}
       </dd>
       <dt>조망 {est}</dt>
@@ -101,7 +101,7 @@ function UnitAnalysis({ unit, analysis, date, minutes }: { unit: UnitRef; analys
             </div>
           </>
         ) : (
-          <span className="muted small">계산 중…</span>
+          <span className={`small ${analysis.error ? 'warn' : 'muted'}`}>{analysis.error ?? '계산 중…'}</span>
         )}
       </dd>
     </>

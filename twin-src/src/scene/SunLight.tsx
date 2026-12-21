@@ -12,7 +12,15 @@ const SHADOW_EXTENT = 550;
 
 /** 태양 방향에 맞춘 평행광 + 하늘색/주변광. 태양이 지평선 아래면 그림자를 끈다. */
 /** focus: 실내 보기에서 그림자 범위를 세대 주변으로 좁혀 해상도를 높인다 */
-export function SunLight({ sun, focus }: { sun: SunState; focus?: { center: [number, number, number]; extent: number } | null }) {
+export function SunLight({
+  sun,
+  focus,
+  shadowMapSize = 4096,
+}: {
+  sun: SunState;
+  focus?: { center: [number, number, number]; extent: number } | null;
+  shadowMapSize?: number;
+}) {
   const light = useRef<THREE.DirectionalLight>(null);
   const scene = useThree((s) => s.scene);
   const [dx, dy, dz] = sun.direction;
@@ -50,7 +58,7 @@ export function SunLight({ sun, focus }: { sun: SunState; focus?: { center: [num
     l.shadow.normalBias = focus ? 0.03 : 0.6;
     l.shadow.bias = focus ? -0.0002 : -0.0004;
     l.shadow.needsUpdate = true;
-  }, [center[0], center[1], center[2], extent, focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [center[0], center[1], center[2], extent, focus, shadowMapSize]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -61,7 +69,8 @@ export function SunLight({ sun, focus }: { sun: SunState; focus?: { center: [num
         intensity={behindTerrain ? 0 : 2.6 * k}
         color={elev < 10 ? '#ffd2a1' : '#fffaf0'}
         castShadow={sun.isUp && !behindTerrain}
-        shadow-mapSize={[4096, 4096]}
+        key={shadowMapSize} // 그림자 지도 크기는 만든 뒤 바꾸면 반영되지 않아 광원을 새로 만든다
+        shadow-mapSize={[shadowMapSize, shadowMapSize]}
       />
     </>
   );

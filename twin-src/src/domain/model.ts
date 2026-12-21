@@ -172,12 +172,35 @@ export const DONG_BY_ID = new Map(DONGS.map((d) => [d.id, d]));
 
 export const COMPLEX_BOUNDARY: XZ[] = toLocal(osm.complex.ring);
 
+/** 주변 건물 높이 근거 코드 (scripts/build-data.mjs가 적는다) */
+export const CONTEXT_SOURCE: Record<string, string> = {
+  bld: '건축물대장 표제부 높이 (도로명주소·동 번호로 OSM 건물과 맞춤)',
+  osm: 'osm:height',
+  bldlv: '건축물대장 지상층수 × 3 m',
+  osmlv: 'osm:building:levels × 3 m',
+  none: 'OSM에 높이·층수 없음, 대장과도 못 맞춤',
+};
+const STATUS_CODE: Record<string, Field<number>['status']> = { v: 'verified', r: 'reference', e: 'estimated', u: 'unknown' };
+
+/** 10 cm 단위 차분 배열 → 로컬 [x, z] (m) */
+export function decodeRing(p: number[]): XZ[] {
+  const out: XZ[] = [];
+  let x = 0;
+  let z = 0;
+  for (let i = 0; i + 1 < p.length; i += 2) {
+    x += p[i];
+    z += p[i + 1];
+    out.push([x / 10, z / 10]);
+  }
+  return out;
+}
+
 export const CONTEXT_BUILDINGS: ContextBuilding[] = osm.context.map((c) => ({
-  osmId: c.osmId,
-  name: c.name,
-  kind: c.kind,
-  footprint: toLocal(c.ring),
-  height: c.height as Field<number>,
+  osmId: `way/${c.i}`,
+  name: (c as { n?: string }).n ?? null,
+  kind: c.k,
+  footprint: decodeRing(c.p),
+  height: { value: c.h, status: STATUS_CODE[c.s], source: CONTEXT_SOURCE[c.c] },
 }));
 
 export const ALL_UNITS: Unit[] = DONGS.flatMap((d) => d.units);

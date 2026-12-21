@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -26,6 +26,9 @@ export interface InteriorView {
 
 export type ViewMode = 'mass' | 'units' | 'sun' | 'view';
 
+/** 화질: high = 화면 배율 최대 2·그림자 지도 4096, low = 배율 1·그림자 2048 (Phase 8) */
+export type Quality = 'high' | 'low';
+
 const UNIT_VIEW_DISTANCE = 140; // m
 
 interface Props {
@@ -39,6 +42,7 @@ interface Props {
   layersOn: Record<string, boolean>;
   /** 세대 내부 1인칭 보기 (켜지면 그 동은 숨기고 궤도 조작을 끈다) */
   interior: InteriorView | null;
+  quality: Quality;
 }
 
 function Ground() {
@@ -92,6 +96,7 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
   const goal = useRef(new THREE.Vector3());
   const moving = useRef(false);
   const desiredDistance = useRef<number | null>(null);
+  const invalidate = useThree((s) => s.invalidate);
 
   useEffect(() => {
     const d = selectedDong ? DONG_BY_ID.get(selectedDong) : null;
@@ -101,7 +106,8 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
     if (p) goal.current.set(...p.center);
     else goal.current.set(d ? d.center[0] : 0, d ? (d.height.value ?? 0) / 2 : 0, d ? d.center[1] : 0);
     moving.current = true;
-  }, [selectedDong, selectedUnit]);
+    invalidate(); // 필요할 때만 그리는 모드: 이동 시작 프레임 요청
+  }, [selectedDong, selectedUnit, invalidate]);
 
   useFrame((state, dt) => {
     const c = controls.current;
@@ -126,6 +132,7 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
     }
     c.update();
     if (goal.current.distanceTo(c.target) < 0.05 && zoomDone) moving.current = false;
+    else state.invalidate(); // 도착할 때까지 다음 프레임 요청
   });
 
   return (
@@ -141,11 +148,17 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
   );
 }
 
-export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior }: Props) {
+export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior, quality }: Props) {
   const hidden = interior?.dongId ?? null;
   return (
     <Canvas
       shadows
+      // 필요할 때만 그린다(Phase 8): 단지 보기는 조작·상태 변화가 있을 때만, 세대 내부는 걷기·둘러보기 때문에 매 프레임
+      frameloop={interior ? 'always' : 'demand'}
+      dpr={quality === 'low' ? 1 : [1, 2]}
+      onCreated={({ gl, scene }) => {
+        if (import.meta.env.DEV) Object.assign(window, { __twin: { gl, scene } }); // 개발 중 성능 확인용
+      }}
       camera={{ position: [260, 280, 420], fov: 40, near: 1, far: 6000 }}
       onPointerMissed={() => !interior && onSelect(null)}
       gl={{ antialias: true }}
@@ -153,6 +166,7 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
     >
       <SunLight
         sun={sun}
+        shadowMapSize={quality === 'low' ? 2048 : 4096}
         focus={
           interior
             ? { center: [interior.frame.origin[0], interior.frame.floorY + CEILING_HEIGHT / 2, interior.frame.origin[1]], extent: 30 }
