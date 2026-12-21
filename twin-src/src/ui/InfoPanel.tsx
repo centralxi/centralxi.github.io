@@ -246,7 +246,7 @@ function UnitCard({
           {dong.registerName.value ?? dong.name} {u.ho}호
         </h3>
         <button className="primary" onClick={() => onEnter(unit)} disabled={!p?.cell.facade}>
-          내부 들어가기
+          내부 둘러보기
         </button>
       </div>
       <dl>

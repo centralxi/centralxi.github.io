@@ -24,7 +24,7 @@ export function Joystick({ pose }: { pose: { stick?: [number, number] } }) {
     <div
       className="joystick"
       role="group"
-      aria-label="이동 조이스틱 (끄는 방향으로 걷기)"
+      aria-label="이동 조이스틱 (끄는 방향으로 이동)"
       onPointerDown={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         origin.current = [r.left + r.width / 2, r.top + r.height / 2];

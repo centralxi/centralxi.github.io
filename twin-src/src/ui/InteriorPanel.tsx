@@ -57,7 +57,7 @@ export function InteriorPanel({
   };
 
   return (
-    <Sheet className="interior-panel" label="세대 내부 보기" collapsedByDefault>
+    <Sheet className="interior-panel" label="세대 내부 둘러보기" collapsedByDefault>
       <div className="row">
         <h2>{title}</h2>
         <button onClick={onExit}>나가기 (Esc)</button>
@@ -101,7 +101,7 @@ export function InteriorPanel({
           ☀ = 그 날짜 09~15시 연속 일조 (평면도 창 기준 추정{mirrored ? ', 좌우 반전 전 방향으로 계산한 값' : ''})
         </p>
       )}
-      <p className="small">드래그: 둘러보기 · W A S D / ↑↓: 걷기 · ←→: 돌기 · Shift: 빠르게 · 미니맵 클릭: 이동</p>
+      <p className="small">드래그: 둘러보기 · W A S D / ↑↓: 이동 · ←→: 돌기 · Shift: 빠르게 · 미니맵 클릭: 그 자리로</p>
       <label className="small">
         <input type="checkbox" checked={mirrored} onChange={onMirror} /> 좌우 반전 <span className="badge unknown">미확인</span>
       </label>
