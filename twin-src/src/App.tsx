@@ -98,6 +98,12 @@ export default function App() {
     return { start: { at: p.at, heading: p.heading }, pose };
   }, [walkPlace]);
   const walk = useMemo<WalkView | null>(() => (walkBase ? { ...walkBase, speed: walkSpeed } : null), [walkBase, walkSpeed]);
+  // 호수 검색: 세대 내부를 둘러보는 중이면 찾은 세대 안으로 바로 옮기고, 산책 중이면 산책을 끝내고 그 세대를 고른다
+  const searchUnit = (u: UnitRef) => {
+    selectUnit(u);
+    setWalkPlace(null);
+    setInside((s) => (s ? { unit: u, mirrored: false } : s));
+  };
   const startWalk = () => {
     setInside(null);
     setWalkPlace(1);
@@ -279,7 +285,7 @@ export default function App() {
             </button>
           )}
         </div>
-        <UnitSearch onFound={selectUnit} />
+        <UnitSearch onFound={searchUnit} />
       </header>
       {walk ? (
         <WalkPanel pose={walk.pose} speed={walkSpeed} onSpeed={setWalkSpeed} onExit={() => setWalkPlace(null)} />
