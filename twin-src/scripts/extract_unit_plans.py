@@ -149,11 +149,21 @@ def main():
                 to_uv((r[0] + x0, r[1] + y0, r[2] + x0, r[3] + y0)) for r in rects_from_mask(walls[y0:y1, x0:x1])
             ]
             win_px = windows(a, walls, plan)
+            # 현관문: 문 자리와 겹치는 창은 문으로 (창 목록·방별 일조에서 빠짐)
+            doors = []
+            side_of = {"top": "+v", "bottom": "-v", "left": "-u", "right": "+u"}
+            for (dx0, dy0, dx1, dy1), hinge in plan_fixtures.DOORS.get(t, []):
+                box = (dx0 + x0, dy0 + y0, dx1 + x0, dy1 + y0)
+                hit = [r for r in win_px if r[0] < box[2] and r[2] > box[0] and r[1] < box[3] and r[3] > box[1]]
+                win_px = [r for r in win_px if r not in hit]
+                door = (min(r[0] for r in hit), min(r[1] for r in hit), max(r[2] for r in hit), max(r[3] for r in hit)) if hit else box
+                walls[door[1] : door[3], door[0] : door[2]] = False
+                doors.append({"box": to_uv(door), "hinge": side_of[hinge], "_px": door})
             win = [to_uv(r) for r in win_px]
             # 이동 가능 격자: 평면 외곽 안 & 벽·창 아님. 행 = v(아래→위), 열 = u(왼→오), '1' = 이동 가능
             sil = ndi.binary_fill_holes(ndi.binary_closing(plan, iterations=3))
             block = walls.copy()
-            for wx0, wy0, wx1, wy1 in win_px:
+            for wx0, wy0, wx1, wy1 in win_px + [d.pop("_px") for d in doors]:
                 block[wy0:wy1, wx0:wx1] = True
             free_px = (sil & ~block)[y0:y1, x0:x1]
             cell = scale * GRID
@@ -189,6 +199,21 @@ def main():
             wood_px = (ca[..., 0] - ca[..., 2] > 35) & (ca[..., 0] > ca[..., 1]) & (ca[..., 1] > ca[..., 2]) & (ca.mean(2) > 110)
             wood = to_grid(wood_px, cell, "mean")
             rooms, win_info, poly, room_rows = analyze(free, sil_g, wood, win, W, GRID)
+            # 현관문 바로 안쪽 공간(창 없는 '기타')은 이름을 '현관'으로
+            for d in doors:
+                du0, dv0, du1, dv1 = d["box"]
+                cu, cv = (du0 + du1) / 2, (dv0 + dv1) / 2
+                ids = []
+                for j in range(len(room_rows)):
+                    for i, ch in enumerate(room_rows[j]):
+                        if ch != "0" and abs((i + 0.5) * GRID - W / 2 - cu) < 0.8 and abs((j + 0.5) * GRID - cv) < 0.8:
+                            ids.append(int(ch))
+                if ids:
+                    rid = max(set(ids), key=ids.count)
+                    for r in rooms:
+                        if r["id"] == rid and r["kind"] == "기타" and not r["windows"]:
+                            r["name"] = "현관"
+
             fname = f"plans/{t}_{variant}.jpg"
             Image.fromarray(crop.astype(np.uint8)).save(SRC + "/public/" + fname, quality=88)
             out["types"][t][variant] = {
@@ -205,6 +230,7 @@ def main():
                 "outline": poly,
                 "roomGrid": room_rows,
                 "fixtures": fixtures,
+                "doors": doors,
                 "glass": glass,
             }
             print(f"{t} {variant}: {W:.2f} x {H:.2f} m, 벽 {len(wall_rects)}개 사각형, 창 {len(win)}개")

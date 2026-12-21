@@ -4,6 +4,7 @@ import { useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Fixtures } from './Fixtures';
+import { FrontDoors } from './FrontDoor';
 import {
   CEILING_HEIGHT,
   WINDOW_HEAD,
@@ -109,6 +110,7 @@ export function UnitInterior({ plan, frame, mirrored }: { plan: UnitPlan; frame:
         </mesh>
       )}
       <Fixtures fixtures={plan.fixtures} glass={plan.glass} ceiling={CEILING_HEIGHT} />
+      <FrontDoors plan={plan} ceiling={CEILING_HEIGHT} />
       {/* 천장: 위에서 드는 햇빛을 막아 창으로만 빛이 들게 */}
       <mesh rotation-x={Math.PI / 2} position={[0, CEILING_HEIGHT, -plan.depth / 2]} castShadow receiveShadow>
         <planeGeometry args={[plan.width, plan.depth]} />

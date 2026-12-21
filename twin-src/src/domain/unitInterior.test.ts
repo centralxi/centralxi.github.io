@@ -149,3 +149,35 @@ describe('욕실 설비 (평면도 판독)', () => {
     expect(mirrorPlan(m).fixtures).toEqual(p.fixtures);
   });
 });
+
+describe('현관문 (평면도 판독)', () => {
+  it('주택형마다 문 하나, 폭 0.8~1.5 m, 창과 겹치지 않고, 안쪽 공간과 맞닿음', () => {
+    for (const t of TYPES) {
+      const p = PLANS[t];
+      expect(p.doors.length, t).toBe(1);
+      const [u0, v0, u1, v1] = p.doors[0].box;
+      const len = Math.max(u1 - u0, v1 - v0);
+      expect(len, t).toBeGreaterThan(0.8);
+      expect(len, t).toBeLessThan(1.5);
+      for (const w of p.windows) expect(w[0] < u1 && w[2] > u0 && w[1] < v1 && w[3] > v0, `${t} 창과 겹침`).toBe(false);
+      const alongU = u1 - u0 >= v1 - v0;
+      const cu = (u0 + u1) / 2;
+      const cv = (v0 + v1) / 2;
+      const d = 0.45;
+      const sides = alongU ? [isFree(p, cu, cv + d), isFree(p, cu, cv - d)] : [isFree(p, cu + d, cv), isFree(p, cu - d, cv)];
+      expect(sides.filter(Boolean).length, `${t} 한쪽만 집 안`).toBe(1);
+    }
+  });
+
+  it('현관 공간 이름', () => {
+    for (const t of ['59B', '74', '84'] as const) expect(PLANS[t].rooms.some((r) => r.name === '현관'), t).toBe(true);
+  });
+
+  it('좌우 반전 시 문 위치·경첩도 반전', () => {
+    const p = PLANS['84'];
+    const m = mirrorPlan(p);
+    expect(m.doors[0].box[0]).toBeCloseTo(-p.doors[0].box[2]);
+    expect(m.doors[0].hinge).toBe(p.doors[0].hinge === '-u' ? '+u' : '-u');
+  });
+});
+
