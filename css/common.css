@@ -542,3 +542,54 @@ div.alternative_winner div.button span {
 div.alternative_winner div.button_center {
 	text-align: center;
 }
+/* ---- 보관본 안내 (2026 정리) ---- */
+div.archive-notice {
+	padding: 8px 16px;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #4a3b12;
+	background: #fff4d6;
+	border-bottom: 1px solid #e6cf8f;
+}
+p.archive-foot {
+	margin: 10px 0 0;
+	font-size: 12px;
+	color: #555;
+}
+span.ended {
+	position: relative;
+	display: inline-block;
+	opacity: .55;
+}
+span.ended::after {
+	content: "운영 종료";
+	position: absolute;
+	right: 0;
+	top: 0;
+	padding: 1px 5px;
+	font-size: 11px;
+	letter-spacing: 0;
+	color: #fff;
+	background: #8a8f96;
+	border-radius: 3px;
+}
+div.closed-box {
+	margin: 0 0 20px;
+	padding: 14px 18px;
+	line-height: 1.6;
+	border: 1px solid #e6cf8f;
+	background: #fffaf0;
+}
+div.closed-box h4 {
+	margin: 0 0 6px;
+	font-size: 1.15em;
+	color: #333;
+}
+div.closed-box a {
+	text-decoration: underline;
+}
+div.gnb a:focus-visible, div.sidemenu a:focus-visible {
+	outline: 2px solid #1d5fa8;
+	outline-offset: 2px;
+}
