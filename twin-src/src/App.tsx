@@ -20,7 +20,7 @@ import { InfoPanel } from './ui/InfoPanel';
 import { SourcesDialog } from './ui/SourcesDialog';
 import { TimeControls } from './ui/TimeControls';
 import { UnitSearch } from './ui/UnitSearch';
-import { formatHash, parseHash } from './ui/urlState';
+import { formatHash, parseHash, type CameraShot } from './ui/urlState';
 import { initialQuality, saveQuality } from './ui/quality';
 
 
@@ -49,6 +49,8 @@ export default function App() {
   const [selected, setSelected] = useState<number | null>(INITIAL.dong ?? null);
   const [selectedUnit, setSelectedUnit] = useState<UnitRef | null>(INITIAL.unit ?? null);
   const [viewMode, setViewMode] = useState<ViewMode>(INITIAL.view ?? (INITIAL.unit ? 'units' : 'mass'));
+  // 주소의 cam= 시점 (한 번만 적용; n이 바뀌면 다시 적용)
+  const [shot, setShot] = useState<(CameraShot & { n: number }) | null>(INITIAL.cam ? { ...INITIAL.cam, n: 0 } : null);
   const selectDong = (id: number | null) => {
     setSelected(id);
     setSelectedUnit(null);
@@ -140,6 +142,7 @@ export default function App() {
       setSelectedUnit(s.unit ?? null);
       setInside(s.inside && s.unit ? { unit: s.unit, mirrored: !!s.mirrored } : null);
       setWalkPlace(s.walk && !s.inside ? s.walk : null);
+      if (s.cam) setShot({ ...s.cam, n: performance.now() });
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -230,6 +233,7 @@ export default function App() {
         walk={walk}
         quality={quality}
         tools={tools}
+        shot={shot}
       />
       <ViewerToolbar tools={tools} canReset={!interior && !walk} />
       <header className="panel title">

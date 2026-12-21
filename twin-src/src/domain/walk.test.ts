@@ -6,7 +6,8 @@ import { canWalk, PLAZA_VIEW, WALK_PLACES } from './walk';
 
 describe('단지 산책', () => {
   it('출발 장소는 모두 걸을 수 있는 자리이고 이름이 겹치지 않음', () => {
-    expect(WALK_PLACES.length).toBe(12);
+    expect(WALK_PLACES.length).toBe(13);
+    expect(WALK_PLACES[12].label).toContain('투시도');
     for (const p of WALK_PLACES) expect(canWalk(p.at[0], p.at[1]), p.label).toBe(true);
     expect(new Set(WALK_PLACES.map((p) => p.label)).size).toBe(WALK_PLACES.length);
   });

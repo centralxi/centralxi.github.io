@@ -19,6 +19,14 @@ export interface UrlState {
   mirrored?: boolean;
   /** 단지 산책 출발 장소 번호 (1부터, WALK_PLACES 순서: 1 = 중앙광장, 2 = 주출입구, …) */
   walk?: number;
+  /** 한 번만 적용하는 카메라 시점 (#cam=x,y,z,tx,ty,tz, m): 분양 조감도·투시도 그림에서 같은 방향으로 보기 위한 링크용.
+   *  주소에 남기지 않는다(적용 뒤 사용자가 돌리면 의미가 없어짐) */
+  cam?: CameraShot;
+}
+
+export interface CameraShot {
+  pos: [number, number, number];
+  target: [number, number, number];
 }
 
 const VIEWS: ViewMode[] = ['mass', 'units', 'sun', 'view'];
@@ -60,6 +68,9 @@ export function parseHash(hash: string): UrlState {
     const id = dong ? parseDong(dong) : undefined;
     if (id) out.dong = id;
   }
+  const cam = p.get('cam')?.split(',').map(Number);
+  if (cam && cam.length === 6 && cam.every((n) => Number.isFinite(n) && Math.abs(n) <= 5000))
+    out.cam = { pos: [cam[0], cam[1], cam[2]], target: [cam[3], cam[4], cam[5]] };
   const w = p.get('walk');
   if (w && /^\d{1,2}$/.test(w) && Number(w) >= 1 && Number(w) <= MAX_WALK_PLACE) out.walk = Number(w);
   return out;

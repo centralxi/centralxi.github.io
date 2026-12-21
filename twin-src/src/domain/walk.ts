@@ -97,6 +97,9 @@ const areas = facilities.areas as unknown as { kind: string; label: string; ring
 // 방향은 오른쪽 산책 패널에 가려도 주민공동시설이 보이도록 투시도보다 조금 오른쪽(동쪽)으로
 export const PLAZA_VIEW: { at: XZ; heading: number } = { at: [-16, 81], heading: (12 * Math.PI) / 180 };
 
+/** 분양 투시도(images/wj_eyeview_img.jpg) 자리: 단지 북서쪽 모퉁이 밖 큰길에서 남쪽(동들이 왼쪽에 늘어선 방향)을 봄. 화면을 맞춰 보며 고른 값(추정) */
+export const PERSPECTIVE_VIEW: { at: XZ; heading: number } = { at: [-192, -150], heading: (158 * Math.PI) / 180 };
+
 /** 출발 장소: 중앙광장·주출입구·놀이터·운동시설·휴게소 (배치도 판독 위치, 참고) */
 export const WALK_PLACES: WalkPlace[] = (() => {
   const out: WalkPlace[] = [];
@@ -113,5 +116,7 @@ export const WALK_PLACES: WalkPlace[] = (() => {
     const c = s.center;
     out.push({ label: `${s.label} · ${nearDong(c)} 옆`, ...standBefore(c, Math.max(...s.size) / 2 + 5) });
   }
+  // 맨 뒤에 붙여 기존 #walk= 번호가 바뀌지 않게
+  out.push({ label: '단지 서쪽 길 (분양 투시도 자리)', ...PERSPECTIVE_VIEW });
   return out;
 })();

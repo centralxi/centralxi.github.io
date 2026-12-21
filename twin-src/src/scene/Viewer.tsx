@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import type { CameraShot } from '../ui/urlState';
 import { COMPLEX_BOUNDARY, DONGS, DONG_BY_ID, findUnit, placeUnit, type UnitRef } from '../domain/model';
 import type { SunState } from '../sun/sun';
 import { DongMesh } from './DongMesh';
@@ -66,6 +67,8 @@ interface Props {
   walk: WalkView | null;
   quality: Quality;
   tools: React.MutableRefObject<ViewerTools | null>;
+  /** 주소 cam= 시점: 바뀔 때 한 번 카메라·회전 중심을 옮김 */
+  shot?: (CameraShot & { n: number }) | null;
 }
 
 /** 캔버스 안에서 화면 저장·시점 초기화 기능을 바깥에 건넨다 */
@@ -139,7 +142,7 @@ function NorthArrow() {
 const REDUCED_MOTION = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** 선택한 동(또는 호수)으로 회전 중심을 부드럽게 이동 */
-function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null; selectedUnit: UnitRef | null }) {
+function FocusRig({ selectedDong, selectedUnit, shot }: { selectedDong: number | null; selectedUnit: UnitRef | null; shot?: (CameraShot & { n: number }) | null }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const goal = useRef(new THREE.Vector3());
   const moving = useRef(false);
@@ -156,6 +159,20 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
     moving.current = true;
     invalidate(); // 필요할 때만 그리는 모드: 이동 시작 프레임 요청
   }, [selectedDong, selectedUnit, invalidate]);
+
+  // 주소 cam= 시점: 위 선택 이동보다 뒤에 적용해 그 자리에서 멈춤
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    const c = controls.current;
+    if (!shot || !c) return;
+    c.target.set(...shot.target);
+    goal.current.set(...shot.target);
+    camera.position.set(...shot.pos);
+    moving.current = false;
+    desiredDistance.current = null;
+    c.update();
+    invalidate();
+  }, [shot, camera, invalidate]);
 
   useFrame((state, dt) => {
     const c = controls.current;
@@ -205,7 +222,7 @@ function KeepMounted({ show, children }: { show: boolean; children: React.ReactN
   return built || show ? <group visible={show}>{children}</group> : null;
 }
 
-export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior, walk, quality, tools }: Props) {
+export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior, walk, quality, tools, shot }: Props) {
   const hidden = interior?.dongId ?? null;
   const firstPerson = !!interior || !!walk;
   // 실내에서는 그림자 범위를 세대 주변으로 (렌더마다 새 객체를 만들면 SunLight가 매번 그림자 카메라를 다시 설정함)
@@ -280,7 +297,7 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
       ) : walk ? (
         <WalkRig start={walk.start} pose={walk.pose} speed={walk.speed} />
       ) : (
-        <FocusRig selectedDong={selectedDong} selectedUnit={selectedUnit} />
+        <FocusRig selectedDong={selectedDong} selectedUnit={selectedUnit} shot={shot} />
       )}
     </Canvas>
   );
