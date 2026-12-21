@@ -4,6 +4,7 @@
 출력:
   - src/data/unit_plans.json : 주택형·평면 종류별 벽 사각형, 창 사각형, 크기 (m)
   - public/plans/<type>_ext.jpg : 바닥 텍스처용 평면 이미지 자르기 (확장형만 — 전 세대 확장형, 사용자 확인)
+    욕실 설비 그림(plan_fixtures.py)은 주변 바닥 색으로 덮는다 — 화면에서는 3D 설비로 따로 그린다
 
 좌표: 평면 아래쪽 가장자리 중앙이 원점. u = 오른쪽(m), v = 이미지 위쪽(건물 안쪽, m).
 축척: unit_plan_scale.py 결과(다섯 주택형 전용면적 맞춤 축척의 평균)를 공통으로 쓴다.
@@ -20,6 +21,7 @@ from scipy import ndimage as ndi
 sys.path.insert(0, os.path.dirname(__file__))
 from unit_plan_scale import TYPES, panel_masks  # noqa: E402
 from plan_rooms import analyze, to_grid  # noqa: E402
+import plan_fixtures  # noqa: E402
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
 SRC = ROOT + "/twin-src"
@@ -156,14 +158,34 @@ def main():
             free_px = (sil & ~block)[y0:y1, x0:x1]
             cell = scale * GRID
             free = to_grid(free_px, cell, "all") > 0.5
-            rows = ["".join("1" if c else "0" for c in row) for row in free]
+            # 욕실 설비 (평면도 판독): 자리 다듬기 → 텍스처에서 지우기, 이동 격자에서 막기. 방 나누기(analyze)는 설비 전 격자로
+            crop = a[y0:y1, x0:x1].astype(np.float64).copy()
+            fixture_block = np.zeros(free_px.shape, bool)
+            fixtures = []
+            side = {"top": "+v", "bottom": "-v", "left": "-u", "right": "+u"}
+            for kind, box, wall in plan_fixtures.FIXTURES.get(t, []):
+                r = plan_fixtures.refine(crop, box)
+                fixture_block[r[1] : r[3], r[0] : r[2]] = True
+                fixtures.append({"kind": kind, "box": to_uv((r[0] + x0, r[1] + y0, r[2] + x0, r[3] + y0)), "wall": side[wall]})
+            glass = []
+            for gx0, gy0, gx1, gy1 in plan_fixtures.GLASS.get(t, []):
+                fixture_block[min(gy0, gy1) - 1 : max(gy0, gy1) + 2, min(gx0, gx1) - 1 : max(gx0, gx1) + 2] = True
+                gu = to_uv((gx0 + x0, gy0 + y0, gx1 + x0, gy1 + y0))
+                glass.append(gu)
+                plan_fixtures.paint_out(crop, (min(gx0, gx1) - 1, min(gy0, gy1) - 1, max(gx0, gx1) + 2, max(gy0, gy1) + 2), pad=0)
+            for kind, box, wall in plan_fixtures.FIXTURES.get(t, []):
+                plan_fixtures.paint_out(crop, plan_fixtures.refine(a[y0:y1, x0:x1].astype(np.float64), box))
+            for m in plan_fixtures.SMALL_MARKS.get(t, []):
+                plan_fixtures.paint_out(crop, m)
+            walk = to_grid(free_px & ~fixture_block, cell, "all") > 0.5
+            rows = ["".join("1" if c else "0" for c in row) for row in walk]
             sil_g = to_grid(sil[y0:y1, x0:x1], cell, "mean") > 0.5
             ca = a[y0:y1, x0:x1]
             wood_px = (ca[..., 0] - ca[..., 2] > 35) & (ca[..., 0] > ca[..., 1]) & (ca[..., 1] > ca[..., 2]) & (ca.mean(2) > 110)
             wood = to_grid(wood_px, cell, "mean")
             rooms, win_info, poly, room_rows = analyze(free, sil_g, wood, win, W, GRID)
             fname = f"plans/{t}_{variant}.jpg"
-            Image.fromarray(a[y0:y1, x0:x1].astype(np.uint8)).save(SRC + "/public/" + fname, quality=88)
+            Image.fromarray(crop.astype(np.uint8)).save(SRC + "/public/" + fname, quality=88)
             out["types"][t][variant] = {
                 "image": fname,
                 "imageBox": [int(x0 + ox), int(y0 + oy), int(x1 + ox), int(y1 + oy)],
@@ -177,6 +199,8 @@ def main():
                 "windowInfo": [{"room": w["room"], "normal": w["normal"]} for w in win_info],
                 "outline": poly,
                 "roomGrid": room_rows,
+                "fixtures": fixtures,
+                "glass": glass,
             }
             print(f"{t} {variant}: {W:.2f} x {H:.2f} m, 벽 {len(wall_rects)}개 사각형, 창 {len(win)}개")
             for r in rooms:

@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Fixtures } from './Fixtures';
 import {
   CEILING_HEIGHT,
   WINDOW_HEAD,
@@ -77,7 +78,7 @@ export function UnitInterior({ plan, frame, mirrored }: { plan: UnitPlan; frame:
       <ambientLight intensity={0.55} />
       <pointLight position={[0, CEILING_HEIGHT - 0.3, -plan.depth * 0.35]} intensity={6} distance={14} decay={1.5} />
       <pointLight position={[0, CEILING_HEIGHT - 0.3, -plan.depth * 0.75]} intensity={4} distance={12} decay={1.5} />
-      {/* 바닥: 평면도 이미지 (가구·설비는 그림으로만) */}
+      {/* 바닥: 평면도 이미지 (욕실 설비 그림은 지우고 아래에서 입체로, 그 밖의 가구는 그림으로만) */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.005, -plan.depth / 2]} receiveShadow>
         <planeGeometry args={[plan.width, plan.depth]} />
         <meshStandardMaterial map={floorTex} roughness={0.85} />
@@ -107,6 +108,7 @@ export function UnitInterior({ plan, frame, mirrored }: { plan: UnitPlan; frame:
           <meshStandardMaterial color="#cfe6f2" transparent opacity={0.18} roughness={0.05} depthWrite={false} />
         </mesh>
       )}
+      <Fixtures fixtures={plan.fixtures} glass={plan.glass} ceiling={CEILING_HEIGHT} />
       {/* 천장: 위에서 드는 햇빛을 막아 창으로만 빛이 들게 */}
       <mesh rotation-x={Math.PI / 2} position={[0, CEILING_HEIGHT, -plan.depth / 2]} castShadow receiveShadow>
         <planeGeometry args={[plan.width, plan.depth]} />

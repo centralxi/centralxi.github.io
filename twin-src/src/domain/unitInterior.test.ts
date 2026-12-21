@@ -94,3 +94,36 @@ describe('세대 내부 배치', () => {
     for (const dd of DONGS) for (const uu of dd.units) expect(interiorFrame(dd, uu), `${dd.id}-${uu.ho}`).not.toBeNull();
   });
 });
+
+describe('욕실 설비 (평면도 판독)', () => {
+  it('주택형마다 변기·세면대·욕조가 있고 크기가 그럴듯함', () => {
+    for (const t of TYPES) {
+      const p = PLANS[t];
+      const kinds = p.fixtures.map((f) => f.kind);
+      expect(kinds, t).toContain('toilet');
+      expect(kinds, t).toContain('basin');
+      expect(kinds, t).toContain('bathtub');
+      for (const f of p.fixtures) {
+        const [u0, v0, u1, v1] = f.box;
+        const w = u1 - u0;
+        const d = v1 - v0;
+        expect(Math.min(w, d), `${t} ${f.kind}`).toBeGreaterThan(0.3);
+        expect(Math.max(w, d), `${t} ${f.kind}`).toBeLessThan(f.kind === 'bathtub' ? 1.8 : 0.85);
+        // 설비 자리는 걸어 들어갈 수 없음
+        expect(isFree(p, (u0 + u1) / 2, (v0 + v1) / 2), `${t} ${f.kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('좌우 반전 시 설비 위치·붙은 벽도 반전', () => {
+    const p = PLANS['84'];
+    const m = mirrorPlan(p);
+    p.fixtures.forEach((f, i) => {
+      const g = m.fixtures[i];
+      expect(g.box[0]).toBeCloseTo(-f.box[2]);
+      expect(g.box[2]).toBeCloseTo(-f.box[0]);
+      expect(g.wall).toBe(f.wall === '+u' ? '-u' : f.wall === '-u' ? '+u' : f.wall);
+    });
+    expect(mirrorPlan(m).fixtures).toEqual(p.fixtures);
+  });
+});

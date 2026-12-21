@@ -24,6 +24,18 @@ export interface UnitPlan {
   outline: [number, number][];
   /** 방 번호 격자 ('0' = 없음, '1'.. = 방 id) */
   roomGrid: string[];
+  /** 욕실 설비 (평면도 그림 판독, 크기는 그림 그대로라 추정). wall = 설비 등이 붙은 벽 쪽 */
+  fixtures: PlanFixture[];
+  /** 샤워 칸 유리 칸막이 선분 [u0, v0, u1, v1] */
+  glass: Rect[];
+}
+
+export type FixtureKind = 'toilet' | 'basin' | 'bathtub';
+export type FixtureWall = '+u' | '-u' | '+v' | '-v';
+export interface PlanFixture {
+  kind: FixtureKind;
+  box: Rect;
+  wall: FixtureWall;
 }
 
 export type RoomKind = '거실' | '방' | '발코니' | '기타';
@@ -57,6 +69,7 @@ export const INTERIOR_ASSUMPTIONS = [
   `축척: 기본형 평면의 전용 영역을 공고문 전용면적에 맞춰 주택형별로 구한 값의 평균 ${plans.pxPerM.toFixed(1)} px/m (주택형 간 ±${(plans.scaleSpread * 100).toFixed(1)}%)`,
   '벽·창: 평면도의 검은 벽, 벽 사이의 밝은 틈을 자동 추출 — 일부 창 누락·오검출 가능. 문은 열린 틈으로 표현',
   '방 이름(거실·방1…): 평면도에 실 이름이 없어 문 자리로 공간을 나누고 바닥 재질·창·넓이로 추정',
+  '욕실 설비(변기·세면대·욕조·샤워 유리): 평면도 그림 자리를 판독해 간단한 입체로 표시. 크기·높이는 그림 크기와 일반값 기준 추정, 제품 형태 아님',
   `높이: 반자 ${CEILING_HEIGHT} m, 창 ${WINDOW_SILL}~${WINDOW_HEAD} m 가정 (평면도에 입면 정보 없음)`,
   '배치: 평면도 아래쪽(거실 쪽 창)을 세대 향(추정) 쪽 외벽 중앙에 맞춤. 좌우 대칭(반전) 여부는 미확인',
 ];
@@ -77,6 +90,8 @@ export function mirrorPlan(p: UnitPlan): UnitPlan {
     rooms: p.rooms.map((r) => ({ ...r, center: [-r.center[0], r.center[1]] })),
     outline: p.outline.map(([u, v]) => [-u, v] as [number, number]).reverse(),
     roomGrid: p.roomGrid.map((r) => [...r].reverse().join('')),
+    fixtures: p.fixtures.map((f) => ({ ...f, box: m(f.box), wall: f.wall === '+u' ? '-u' : f.wall === '-u' ? '+u' : f.wall })),
+    glass: p.glass.map(m),
   };
 }
 
