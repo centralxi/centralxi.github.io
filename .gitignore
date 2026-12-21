@@ -3,3 +3,5 @@ twin-src/node_modules/
 *.local
 .env*
 *.tsbuildinfo
+twin-src/data/cache/
+__pycache__/

@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { TERRAIN_CHECK_HEIGHT, terrainBlocks } from '../analysis/terrain';
+import type { V3 } from '../analysis/raycast';
 import type { SunState } from '../sun/sun';
 
-const DIST = 600;
+// 광원 거리: 1 km 밖 주변 건물도 그림자 지도에 들어오도록 (그림자 카메라 깊이 = DIST × 2.2)
+const DIST = 1500;
+
 const SHADOW_EXTENT = 550;
 
 /** 태양 방향에 맞춘 평행광 + 하늘색/주변광. 태양이 지평선 아래면 그림자를 끈다. */
@@ -13,6 +17,8 @@ export function SunLight({ sun, focus }: { sun: SunState; focus?: { center: [num
   const scene = useThree((s) => s.scene);
   const [dx, dy, dz] = sun.direction;
   const elev = Math.max(0, sun.altitude);
+  // 산 능선 아래(지형 그림자): 하늘빛은 그대로 두고 직사광·그림자만 끈다
+  const behindTerrain = sun.isUp && terrainBlocks(sun.direction as V3, focus ? focus.center[1] : TERRAIN_CHECK_HEIGHT);
 
   // 지평선 근처에서 부드럽게 어두워지도록
   const k = THREE.MathUtils.smoothstep(sun.altitude, -2, 12);
@@ -52,9 +58,9 @@ export function SunLight({ sun, focus }: { sun: SunState; focus?: { center: [num
       <directionalLight
         ref={light}
         position={[center[0] + dx * DIST, center[1] + Math.max(dy, 0.02) * DIST, center[2] + dz * DIST]}
-        intensity={2.6 * k}
+        intensity={behindTerrain ? 0 : 2.6 * k}
         color={elev < 10 ? '#ffd2a1' : '#fffaf0'}
-        castShadow={sun.isUp}
+        castShadow={sun.isUp && !behindTerrain}
         shadow-mapSize={[4096, 4096]}
       />
     </>

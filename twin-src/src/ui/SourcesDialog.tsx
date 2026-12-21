@@ -56,11 +56,17 @@ export function SourcesDialog({ onClose }: { onClose: () => void }) {
         <ul className="small">
           <li>건물 높이·층수는 건축물대장 표제부 값입니다(15층 동 43.25 m, 3211동 40.45 m). 형상은 외곽선을 그 높이로 돌출한 상자이며 옥탑·지붕 형태는 반영하지 않았습니다.</li>
           <li>동 이름은 건축물대장 명칭(3201~3219동)이며, 분양 당시 101~119동과 동별 세대수 일치로 대응을 확인했습니다.</li>
-          <li>지형은 평지로 가정했습니다(지반고 미확인).</li>
+          <li>
+            지형: 단지 안과 가까운 곳(1.5 km 안)은 평지로 가정했습니다. 그 밖의 산·언덕(남한산성 등)은 Copernicus DEM으로 방위별 능선
+            각도를 계산해 일조·천공률에 반영했습니다(추정, 표면모델이라 수목 포함).
+          </li>
           <li>동 외곽선은 OSM 기준이며 측량 자료가 아닙니다.</li>
           <li>3211동(111동): OSM은 15층, 배치도·건축물대장은 14층 → OSM 값은 쓰지 않습니다.</li>
           <li>주차대수: 공고문 1,557대, 건축물대장 1,635대 — 화면에는 대장값을 표시합니다.</li>
-          <li>주변 건물 높이는 OSM 태그(참고) 또는 층수 × 3 m(추정)이며, 둘 다 없으면 반투명 3 m 상자로 표시합니다.</li>
+          <li>
+            주변 건물 높이: 도로명주소·동 번호로 건축물대장 표제부와 맞춘 건물은 대장 높이(확인), 못 맞춘 건물은 OSM 태그(참고) 또는
+            층수 × 3 m(추정), 모두 없으면 반투명 3 m 상자입니다. 외곽선은 모두 OSM입니다.
+          </li>
         </ul>
         <p className="small">
           지도 데이터 ©{' '}
@@ -68,6 +74,10 @@ export function SourcesDialog({ onClose }: { onClose: () => void }) {
             OpenStreetMap contributors
           </a>{' '}
           (ODbL 1.0). 이 뷰어의 OSM 파생 데이터도 ODbL로 제공됩니다.
+        </p>
+        <p className="small">
+          지형: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
+          COPERNICUS by the European Union and ESA; all rights reserved.
         </p>
       </div>
     </div>

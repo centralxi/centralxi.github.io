@@ -50,7 +50,7 @@ function Ground() {
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[3000, 3000]} />
+        <planeGeometry args={[8000, 8000]} />
         <meshStandardMaterial color="#d7d3c8" roughness={1} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.05} receiveShadow>

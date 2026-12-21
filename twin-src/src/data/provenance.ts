@@ -55,10 +55,25 @@ export const SOURCES = {
     location: 'https://www.data.go.kr/data/15134735/openapi.do',
     terms: '공공데이터포털 이용허락범위 제한 없음, 무료',
   },
+  bldarea: {
+    title: '건축물대장 표제부 — 주변 법정동(성남 창곡동·송파 장지동·하남 학암동), 주변 건물 높이',
+    publisher: '국토교통부 건축HUB — 공공데이터포털 건축물대장정보 서비스(15134735)',
+    date: '2026-12-21 조회',
+    location: 'https://www.data.go.kr/data/15134735/openapi.do',
+    terms: '공공데이터포털 이용허락범위 제한 없음, 무료. 단독주택(건물명에 소유자 이름)은 저장하지 않음',
+  },
+  dem: {
+    title: 'Copernicus DEM GLO-30 (수치표면모델, 30 m) — 산 능선 각도 계산',
+    publisher: 'European Union, ESA (Copernicus) — DLR e.V., Airbus Defence and Space',
+    date: '2011~2015 촬영, 2022 배포본',
+    location: 'https://registry.opendata.aws/copernicus-dem/',
+    terms:
+      'Copernicus DEM 라이선스: 무료·파생물 배포 허용. "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"',
+  },
   osm: {
-    title: 'OpenStreetMap (Overpass API 추출, 기준시각 2026-12-20T22:28Z)',
+    title: 'OpenStreetMap (Overpass API 추출, 단지 중심 약 1 km, 기준시각 2026-12-21T03:46Z)',
     publisher: 'OpenStreetMap contributors',
-    date: '2026-12-20',
+    date: '2026-12-21',
     location: 'https://www.openstreetmap.org/way/930531290',
     terms: 'ODbL 1.0 — 저작자 표시(© OpenStreetMap contributors) 및 파생 DB 동일조건 공개 의무',
   },

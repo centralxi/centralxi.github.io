@@ -38,11 +38,14 @@ npm run lines      # 단지 배치도 → 라인 위치(src/data/line_anchors.js
 | `src/scene/` | 3D 장면. `layers.tsx`에 레이어를 추가하는 방식으로 기능 확장 |
 | `src/ui/` | 정보 패널, 시각 조절, 출처 대화상자 |
 
-## OSM 원본 재추출
-```
-curl -A "<client-name>" --data-urlencode 'data=[out:json][timeout:60];(way["building"](37.4690,127.1340,37.4770,127.1440);way["landuse"](37.4690,127.1340,37.4770,127.1440););out body geom;' https://overpass-api.de/api/interpreter -o data/raw/osm_overpass_YYYY-MM-DD.json
-```
-새 파일명으로 저장한 뒤 `scripts/build-data.mjs`의 `RAW` 경로와 `src/data/provenance.ts`의 기준시각을 바꾸고 `npm run data`.
+## 원본 재추출 (Phase 7)
+- OSM: `npm run fetch:osm` → `data/raw/osm_overpass_<날짜>.json` (단지 중심 약 ±1 km)
+- 주변 건물 높이: `npm run fetch:area` → `data/raw/bld_area_<날짜>.json` (건축물대장 표제부, `.env.local`의 인증키 필요)
+- 지형: Copernicus DEM 타일을 `data/cache/`(git 제외)에 받은 뒤 `npm run terrain` → `src/data/terrain_horizon.json`
+  - `https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E127_00_DEM/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif` (49 MB), Python `tifffile` 필요
+
+새 날짜로 받았으면 `scripts/build-data.mjs`의 원본 경로와 `src/data/provenance.ts`의 기준시각을 바꾸고 `npm run data`.
 
 ## 라이선스
-- OSM 파생 데이터(`data/raw/*`, `src/data/osm.json`): ODbL 1.0, © OpenStreetMap contributors
+- OSM 파생 데이터(`data/raw/osm_*`, `src/data/osm.json`): ODbL 1.0, © OpenStreetMap contributors
+- 지형 능선(`src/data/terrain_horizon.json`): produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved

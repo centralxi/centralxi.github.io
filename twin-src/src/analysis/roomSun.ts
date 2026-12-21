@@ -12,7 +12,8 @@ import {
   type PlanRoom,
 } from '../domain/unitInterior';
 import { firstHit, type Prism, type V3 } from './raycast';
-import { buildObstacles, sunDirections, summarizeSun, SUN_SLOTS } from './unitAnalysis';
+import { horizonAngle } from './terrain';
+import { buildObstacles, prepareSun, summarizeSun, SUN_SLOTS, type SunSetup } from './unitAnalysis';
 
 /** 창 기준점: 창 띠 바깥 면에서 이만큼 더 밖, 높이 = 창 가운데 */
 export const ROOM_WINDOW_OFFSET = 0.3; // m
@@ -54,14 +55,15 @@ export function roomWindows(dong: Dong, unit: Unit, mirrored = false): RoomWindo
 }
 
 /** 방 id → 슬롯별 일조(0/1). 방의 창 하나라도 햇빛이 닿으면 1 */
-export function roomSunSlots(wins: RoomWindow[], dirs: (V3 | null)[], obstacles: Prism[]): Map<number, Uint8Array> {
+export function roomSunSlots(wins: RoomWindow[], sun: SunSetup): Map<number, Uint8Array> {
   const out = new Map<number, Uint8Array>();
   for (const w of wins) {
-    const slots = out.get(w.room) ?? new Uint8Array(dirs.length);
-    dirs.forEach((d, i) => {
+    const slots = out.get(w.room) ?? new Uint8Array(sun.dirs.length);
+    sun.dirs.forEach((d, i) => {
       if (!d || slots[i]) return;
       if (d[0] * w.normal[0] + d[2] * w.normal[1] <= 0) return;
-      if (firstHit(w.origin, d, obstacles) === Infinity) slots[i] = 1;
+      if (sun.el[i] < horizonAngle(sun.az[i], w.origin[1])) return; // 산 능선 아래
+      if (firstHit(w.origin, d, sun.obstacles[i]) === Infinity) slots[i] = 1;
     });
     out.set(w.room, slots);
   }
@@ -80,8 +82,12 @@ export interface RoomSunBatch {
   living: Int32Array;
 }
 
-export function computeRoomSunBatch(units: Unit[], ymd: string, obstacles = buildObstacles()): RoomSunBatch {
-  const dirs = sunDirections(ymd);
+export function computeRoomSunBatch(
+  units: Unit[],
+  ymd: string,
+  obstacles: Prism[] = buildObstacles(),
+  sunSetup: SunSetup = prepareSun(ymd, obstacles),
+): RoomSunBatch {
   const byId = new Map(DONGS.map((d) => [d.id, d]));
   const offsets = new Uint32Array(units.length + 1);
   const ids: number[] = [];
@@ -90,7 +96,7 @@ export function computeRoomSunBatch(units: Unit[], ymd: string, obstacles = buil
   units.forEach((u, i) => {
     offsets[i] = ids.length;
     const rooms = analyzedRooms(u.type);
-    const res = roomSunSlots(roomWindows(byId.get(u.dong)!, u), dirs, obstacles);
+    const res = roomSunSlots(roomWindows(byId.get(u.dong)!, u), sunSetup);
     for (const r of rooms) {
       if (r.kind === '거실') living[i] = ids.length;
       ids.push(r.id);

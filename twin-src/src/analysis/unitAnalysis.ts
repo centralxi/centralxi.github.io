@@ -2,6 +2,7 @@
 import { CONTEXT_BUILDINGS, DONGS, ORIGIN, placeUnit, type Dong, type Unit } from '../domain/model';
 import { kstToDate, sunState } from '../sun/sun';
 import { firstHit, makePrism, type Prism, type V3 } from './raycast';
+import { azEl, horizonAngle } from './terrain';
 
 /** 창 기준점: 주 외벽 줄기 중앙, 바닥에서 이 높이 */
 export const WINDOW_HEIGHT = 1.2; // m
@@ -37,9 +38,9 @@ export const REFERENCE = {
 
 export const ASSUMPTIONS = [
   '창 위치: 세대 평면 영역(추정)의 주 외벽 중앙, 바닥 + 1.2 m 한 점 (실제 창 위치·크기 미확인)',
-  '건물: 외곽선 × 높이의 평지붕 상자. 단지 동은 대장 높이, 주변 건물은 OSM 높이(없으면 층수×3 m, 그것도 없으면 3 m)',
-  '지형: 평지 가정. 수목·옥탑·발코니 돌출·난간 미반영',
-  `주변 건물: OSM 추출 범위(단지 중심 약 ±450 m) 안만 반영`,
+  '건물: 외곽선(OSM) × 높이의 평지붕 상자. 단지 동은 대장 높이, 주변 건물은 대장 높이(주소·동으로 맞춘 경우) → OSM 높이 → 층수×3 m → 3 m 순',
+  '지형: 1.5 km 밖 산·언덕은 Copernicus DEM 능선 각도로 반영(추정), 단지 안과 가까운 곳은 평지 가정. 수목·옥탑·발코니 돌출·난간 미반영',
+  '주변 건물: 단지 중심 약 1 km 안 (450 m 밖은 단지에 영향을 줄 수 있는 높이만)',
   '대기·구름 미반영 (태양이 지평선 위면 일조로 계산)',
 ];
 
@@ -73,14 +74,62 @@ export function sunDirections(ymd: string): (V3 | null)[] {
   return out;
 }
 
+// 단지(19개 동) 외접원 — 슬롯별 장애물 거르기에 쓴다
+const COMPLEX_CIRCLE = (() => {
+  const pts = DONGS.flatMap((d) => d.footprint);
+  const xs = pts.map((p) => p[0]);
+  const zs = pts.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  return { cx, cz, r: Math.max(...pts.map(([x, z]) => Math.hypot(x - cx, z - cz))) + 1 };
+})();
+
+/**
+ * 하루치 일조 계산 준비: 태양 방향, 방위·고도, 그리고 슬롯마다 단지에 그림자를 드리울 수 있는 장애물만 거른 목록.
+ * 건물 p가 단지 안(높이 0 이상) 한 점을 가리려면 태양 쪽 띠(폭 = 단지 반지름 + p 반지름) 안에 있고,
+ * 단지에서 수평 거리 s만큼 떨어졌을 때 s·tan(고도) < p 높이여야 한다.
+ */
+export interface SunSetup {
+  dirs: (V3 | null)[];
+  az: Float32Array;
+  el: Float32Array;
+  obstacles: Prism[][];
+}
+
+export function prepareSun(ymd: string, obstacles: Prism[]): SunSetup {
+  const dirs = sunDirections(ymd);
+  const az = new Float32Array(dirs.length);
+  const el = new Float32Array(dirs.length);
+  const C = COMPLEX_CIRCLE;
+  const lists = dirs.map((d, i) => {
+    if (!d) return [];
+    ({ az: az[i], el: el[i] } = azEl(d));
+    const hl = Math.hypot(d[0], d[2]);
+    const ux = d[0] / hl;
+    const uz = d[2] / hl;
+    const tanEl = d[1] / hl;
+    return obstacles.filter((p) => {
+      const vx = p.cx - C.cx;
+      const vz = p.cz - C.cz;
+      const along = vx * ux + vz * uz;
+      const perp = Math.abs(vx * uz - vz * ux);
+      const reach = C.r + p.r;
+      if (perp > reach || along < -reach) return false;
+      return Math.max(0, along - reach) * tanEl < p.h;
+    });
+  });
+  return { dirs, az, el, obstacles: lists };
+}
+
 /** 슬롯별 일조 여부 (1 = 햇빛이 창 기준점에 닿음) */
-export function sunlightSlots(w: WindowPoint, dirs: (V3 | null)[], obstacles: Prism[]): Uint8Array {
-  const slots = new Uint8Array(dirs.length);
-  dirs.forEach((d, i) => {
+export function sunlightSlots(w: WindowPoint, sun: SunSetup): Uint8Array {
+  const slots = new Uint8Array(sun.dirs.length);
+  sun.dirs.forEach((d, i) => {
     if (!d) return;
     // 태양이 외벽 앞쪽(수평 성분이 법선과 같은 쪽)에 있어야 창에 빛이 든다
     if (d[0] * w.normal[0] + d[2] * w.normal[1] <= 0) return;
-    if (firstHit(w.origin, d, obstacles) === Infinity) slots[i] = 1;
+    if (sun.el[i] < horizonAngle(sun.az[i], w.origin[1])) return; // 산 능선 아래
+    if (firstHit(w.origin, d, sun.obstacles[i]) === Infinity) slots[i] = 1;
   });
   return slots;
 }
@@ -147,7 +196,11 @@ export function viewSummary(w: WindowPoint, obstacles: Prism[]): ViewSummary {
   }
   const front = firstHit(w.origin, dirFrom(w.normal, 0, 0), obstacles, VIEW_RANGE);
   let sky = 0;
-  for (const g of SKY_GRID) if (firstHit(w.origin, dirFrom(w.normal, g.rel, g.el), obstacles) === Infinity) sky += g.w;
+  for (const g of SKY_GRID) {
+    const d = dirFrom(w.normal, g.rel, g.el);
+    if (g.el < horizonAngle(azEl(d).az, w.origin[1])) continue; // 산 능선 아래
+    if (firstHit(w.origin, d, obstacles) === Infinity) sky += g.w;
+  }
   return { openness: open / n, meanSight: sight / n, frontDistance: front === Infinity ? null : front, sky: sky / SKY_TOTAL };
 }
 
@@ -170,8 +223,7 @@ export interface ViewBatch {
   valid: Uint8Array;
 }
 
-export function computeSunBatch(units: Unit[], ymd: string, obstacles = buildObstacles()): SunBatch {
-  const dirs = sunDirections(ymd);
+export function computeSunBatch(units: Unit[], ymd: string, obstacles = buildObstacles(), sunSetup = prepareSun(ymd, obstacles)): SunBatch {
   const byId = new Map(DONGS.map((d) => [d.id, d]));
   const out: SunBatch = {
     ymd,
@@ -183,7 +235,7 @@ export function computeSunBatch(units: Unit[], ymd: string, obstacles = buildObs
   units.forEach((u, i) => {
     const w = windowPoint(byId.get(u.dong)!, u);
     if (!w) return;
-    const s = sunlightSlots(w, dirs, obstacles);
+    const s = sunlightSlots(w, sunSetup);
     out.slots.set(s, i * SUN_SLOTS);
     const sum = summarizeSun(s);
     out.continuous[i] = sum.continuous;

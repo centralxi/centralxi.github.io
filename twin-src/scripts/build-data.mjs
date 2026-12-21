@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const RAW = join(root, 'data/raw/osm_overpass_2026-12-20.json');
+const RAW_NAME = 'data/raw/osm_overpass_2026-12-21.json';
+const RAW = join(root, RAW_NAME);
+const BLD_AREA = join(root, 'data/raw/bld_area_2026-12-21.json');
 const OUT = join(root, 'src/data/osm.json');
 
 const COMPLEX_WAY_ID = 930531290; // landuse=residential, name=위례자연앤센트럴자이, addr 위례광장로 97
@@ -29,42 +31,160 @@ const origin = {
   lon: round(pts.reduce((s, p) => s + p.lon, 0) / pts.length),
 };
 
+// ── 주변 건물 높이: 건축물대장 표제부(주변 법정동) 대조 ─────────────────
+// OSM 건물의 도로명주소(건물 자체 addr:* 또는 그 건물을 품은 landuse 영역의 addr:*) + 동 이름(예: 3104 ↔ "3104동")으로
+// 대장 표제부 한 건에 맞춘다. 맞으면 높이 = 대장 heit (확인). 못 맞추면 OSM 값(참고·추정)을 그대로 쓴다.
+const bldArea = JSON.parse(readFileSync(BLD_AREA, 'utf8')).title;
+const norm = (s) => String(s ?? '').replace(/동$/, '').replace(/\s+/g, '');
+const cityOf = (addr) => (/송파구/.test(addr) ? '송파' : /성남시/.test(addr) ? '성남' : /하남시/.test(addr) ? '하남' : null);
+const osmCity = (t) =>
+  t['addr:district'] === '송파구' || /서울/.test(t['addr:city'] ?? '') ? '송파' : /성남/.test(t['addr:city'] ?? '') ? '성남' : /하남/.test(t['addr:city'] ?? '') ? '하남' : null;
+const byRoad = new Map(); // "위례순환로 17" → 대장 행들
+for (const r of bldArea) {
+  const m = /([가-힣0-9]+(?:로|길)(?:\d+번?길)?) (\d+(?:-\d+)?)/.exec(r.newPlatPlc);
+  if (!m) continue;
+  const k = `${m[1]} ${m[2]}`;
+  if (!byRoad.has(k)) byRoad.set(k, []);
+  byRoad.get(k).push(r);
+}
+const byDong = new Map();
+for (const r of bldArea) if (/^\d{4}$/.test(norm(r.dongNm))) byDong.set(norm(r.dongNm), [...(byDong.get(norm(r.dongNm)) ?? []), r]);
+
+function insideRing(x, y, rg) {
+  let c = false;
+  for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) {
+    const [xi, yi] = rg[i];
+    const [xj, yj] = rg[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+const addrAreas = ways
+  .filter((w) => w.tags?.landuse && w.tags['addr:street'] && w.tags['addr:housenumber'])
+  .map((w) => ({ ring: ring(w), road: `${w.tags['addr:street']} ${w.tags['addr:housenumber']}`, city: osmCity(w.tags) }));
+const centerOf = (rg) => [rg.reduce((s, p) => s + p[0], 0) / rg.length, rg.reduce((s, p) => s + p[1], 0) / rg.length];
+function addressOf(w) {
+  const t = w.tags;
+  if (t['addr:street'] && t['addr:housenumber']) return { road: `${t['addr:street']} ${t['addr:housenumber']}`, city: osmCity(t) };
+  const [x, y] = centerOf(ring(w));
+  const a = addrAreas.find((a) => insideRing(x, y, a.ring));
+  return a ? { road: a.road, city: a.city } : null;
+}
+
 const dongs = {};
-const context = [];
+const candidates = [];
 for (const w of ways) {
   const t = w.tags ?? {};
   if (!t.building || t.building === 'roof') continue;
   const m = DONG_NAME.exec(t.name ?? '');
-  if (m && t.building === 'apartments') {
-    const dong = 100 + Number(m[1]);
-    dongs[dong] = {
-      osmId: `way/${w.id}`,
-      ring: ring(w),
-      osmTags: {
-        name: t.name,
-        levels: t['building:levels'] ? Number(t['building:levels']) : null,
-        height: t.height ? Number(t.height) : null,
-      },
-    };
-    continue;
+  if (m && t.building === 'apartments' && w.tags.landuse === undefined) {
+    const inComplex = insideRing(...centerOf(ring(w)), ring(complex));
+    if (inComplex) {
+      const dong = 100 + Number(m[1]);
+      dongs[dong] = {
+        osmId: `way/${w.id}`,
+        ring: ring(w),
+        osmTags: {
+          name: t.name,
+          levels: t['building:levels'] ? Number(t['building:levels']) : null,
+          height: t.height ? Number(t.height) : null,
+        },
+      };
+      continue;
+    }
+  }
+  candidates.push(w);
+}
+// 주소별 OSM 건물 수 (주소에 대장 건물이 하나뿐일 때, OSM 건물도 하나여야 그 둘을 맞춘다)
+const osmPerRoad = new Map();
+for (const w of candidates) {
+  const a = addressOf(w);
+  if (a) osmPerRoad.set(`${a.city}|${a.road}`, (osmPerRoad.get(`${a.city}|${a.road}`) ?? 0) + 1);
+}
+function matchRegister(w) {
+  const t = w.tags;
+  const name = norm(t.name);
+  const a = addressOf(w);
+  if (a) {
+    const rows = (byRoad.get(a.road) ?? []).filter((r) => !a.city || cityOf(r.newPlatPlc) === a.city);
+    if (name) {
+      const d = rows.filter((r) => norm(r.dongNm) === name);
+      if (d.length === 1) return { row: d[0], how: '주소+동' };
+      const n = rows.filter((r) => r.bldNm && norm(r.bldNm).includes(name));
+      if (n.length === 1) return { row: n[0], how: '주소+건물명' };
+    }
+    if (rows.length === 1 && osmPerRoad.get(`${a.city}|${a.road}`) === 1) return { row: rows[0], how: '주소(단일 건물)' };
+  }
+  // 블록 번호식 동 이름(예: 2418)은 세 법정동 안에서 하나뿐이면 맞춘다
+  if (/^\d{4}$/.test(name) && byDong.get(name)?.length === 1) return { row: byDong.get(name)[0], how: '동(유일)' };
+  return null;
+}
+
+// 범위 축소: 단지에 그림자·시야 영향을 줄 수 없는 낮고 먼 건물은 뺀다.
+// 단지 외접원(반지름 COMPLEX_R) 밖 거리 d에서 높이 h가 d·tan(2°)보다 낮으면 제외 (단지 450 m 안은 모두 유지).
+const COMPLEX_R = 260;
+const KEEP_NEAR = 450;
+const MIN_ANGLE = Math.tan((2 * Math.PI) / 180);
+const kx = 6378137 * (Math.PI / 180) * Math.cos((origin.lat * Math.PI) / 180);
+const ky = 6378137 * (Math.PI / 180);
+
+const context = [];
+const stats = { matched: 0, osmHeight: 0, levels: 0, unknown: 0, dropped: 0, how: {} };
+const mismatch = [];
+for (const w of candidates) {
+  const t = w.tags;
+  let reg = matchRegister(w);
+  // 층수 대조: OSM 층수와 대장 지상층수가 크게 다르면(저층 상가동 ↔ 같은 주소의 탑동 등) 맞춤을 버린다
+  const lv = Number(t['building:levels']);
+  if (reg && lv > 0 && reg.row.grndFlrCnt > 0 && Math.abs(lv - reg.row.grndFlrCnt) > Math.max(2, 0.3 * reg.row.grndFlrCnt)) {
+    mismatch.push(`way/${w.id} 층수 OSM ${lv} ↔ 대장 ${reg.row.grndFlrCnt} (${reg.row.bldNm} ${reg.row.dongNm}) → 맞춤 버림`);
+    reg = null;
   }
   let height;
-  if (t.height) height = { value: Number(t.height), status: 'reference', source: 'osm:height' };
-  else if (t['building:levels'])
+  if (reg && reg.row.heit > 0) {
+    height = { value: reg.row.heit, status: 'verified', source: `건축물대장 표제부 높이 (${reg.row.bldNm || ''} ${reg.row.dongNm || ''}`.trim() + `, ${reg.how})` };
+    stats.matched++;
+    stats.how[reg.how] = (stats.how[reg.how] ?? 0) + 1;
+    if (t.height && Math.abs(Number(t.height) - reg.row.heit) > 5) mismatch.push(`way/${w.id} OSM ${t.height} m ↔ 대장 ${reg.row.heit} m`);
+  } else if (t.height) {
+    height = { value: Number(t.height), status: 'reference', source: 'osm:height' };
+    stats.osmHeight++;
+  } else if (reg && reg.row.grndFlrCnt > 0) {
+    height = { value: reg.row.grndFlrCnt * FLOOR_HEIGHT_CONTEXT, status: 'estimated', source: `건축물대장 지상 ${reg.row.grndFlrCnt}층 × ${FLOOR_HEIGHT_CONTEXT} m` };
+    stats.levels++;
+  } else if (t['building:levels']) {
     height = {
       value: Number(t['building:levels']) * FLOOR_HEIGHT_CONTEXT,
       status: 'estimated',
       source: `osm:building:levels × ${FLOOR_HEIGHT_CONTEXT} m`,
     };
-  else height = { value: null, status: 'unknown', source: 'OSM에 높이·층수 없음' };
-  context.push({ osmId: `way/${w.id}`, name: t.name ?? null, kind: t.building, ring: ring(w), height });
+    stats.levels++;
+  } else {
+    height = { value: null, status: 'unknown', source: 'OSM에 높이·층수 없음, 대장과도 못 맞춤' };
+    stats.unknown++;
+  }
+  const rg = ring(w);
+  const [cx, cy] = centerOf(rg);
+  const dist = Math.hypot((cx - origin.lon) * kx, (cy - origin.lat) * ky);
+  const d = Math.max(0, dist - COMPLEX_R);
+  if (dist > KEEP_NEAR && (height.value ?? 3) < d * MIN_ANGLE) {
+    stats.dropped++;
+    continue;
+  }
+  context.push({ osmId: `way/${w.id}`, name: t.name ?? null, kind: t.building, ring: rg, height, dist: Math.round(dist) });
 }
+console.log(
+  `주변 건물: 대장 높이 ${stats.matched} (${Object.entries(stats.how)
+    .map(([k, v]) => `${k} ${v}`)
+    .join(', ')}), OSM 높이 ${stats.osmHeight}, 층수 추정 ${stats.levels}, 미확인 ${stats.unknown}, 낮고 멀어 제외 ${stats.dropped}`,
+);
+if (mismatch.length) console.log(`OSM·대장 불일치 ${mismatch.length}건:\n  ` + mismatch.join('\n  '));
 
 const count = Object.keys(dongs).length;
 if (count !== 19) throw new Error(`19개 동이 필요하지만 ${count}개를 찾았습니다`);
 
 const out = {
-  generatedFrom: 'data/raw/osm_overpass_2026-12-20.json',
+  generatedFrom: [RAW_NAME, 'data/raw/bld_area_2026-12-21.json'],
   osmTimestamp: raw.osm3s?.timestamp_osm_base ?? null,
   license: 'ODbL 1.0 — © OpenStreetMap contributors',
   origin,
@@ -72,7 +192,7 @@ const out = {
   dongs,
   context,
 };
-writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
+writeFileSync(OUT, JSON.stringify(out) + '\n');
 console.log(`동 ${count}개, 주변 건물 ${context.length}개 → ${OUT}`);
 
 // ── 건축물대장(표제부·총괄표제부) → src/data/bld.json ─────────────────────

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ORIGIN } from '../domain/model';
 import { dayTimes, formatMinutes, type SunState } from '../sun/sun';
+import { TERRAIN_CHECK_HEIGHT, terrainBlocks } from '../analysis/terrain';
 
 interface Props {
   date: string;
@@ -58,6 +59,7 @@ export function TimeControls({ date, minutes, playing, sun, onDate, onMinutes, o
         <span>
           태양 고도 {sun.altitude.toFixed(1)}° · 방위 {sun.azimuth.toFixed(0)}° ({dirName(sun.azimuth)})
           {!sun.isUp && ' · 해 짐'}
+          {sun.isUp && terrainBlocks(sun.direction, TERRAIN_CHECK_HEIGHT) && ' · 산 능선에 가려짐(추정)'}
         </span>
       </div>
     </section>
