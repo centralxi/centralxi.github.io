@@ -56,7 +56,7 @@ function fixUp(g: THREE.BufferGeometry) {
   g.computeVertexNormals();
 }
 
-function areaGeometry(ring: XZ[], y: number): THREE.BufferGeometry {
+export function areaGeometry(ring: XZ[], y: number): THREE.BufferGeometry {
   const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
   const g = new THREE.ShapeGeometry(shape);
   g.rotateX(-Math.PI / 2);
@@ -96,7 +96,7 @@ function rand(seed: number) {
   };
 }
 
-function inside(x: number, z: number, ring: XZ[]) {
+export function inside(x: number, z: number, ring: XZ[]) {
   let r = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, zi] = ring[i];

@@ -1,0 +1,237 @@
+// 단지 안 시설 (분양 배치도 판독, 참고·추정): 어린이놀이터·주민운동시설·휴게소(정자)·중앙광장·연못·보행로.
+// 위치는 배치도 → 장면 아핀 변환(오차 약 4 m), 형태(놀이기구·운동기구·정자)는 표현용 단순 입체. 단지 안 나무도 표현용.
+import { useEffect, useMemo } from 'react';
+import { Html } from '@react-three/drei';
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import facilities from '../data/facilities.json';
+import { COMPLEX_BOUNDARY, DONGS, type XZ } from '../domain/model';
+import { areaGeometry, inside, ribbon } from './Environment';
+import type { LayerProps } from './layers';
+
+export type SpotKind = 'playground' | 'fitness' | 'rest';
+export interface Spot {
+  kind: SpotKind;
+  label: string;
+  center: XZ;
+  size: [number, number];
+  rot: number;
+}
+export const SPOTS = facilities.spots as Spot[];
+const AREAS = facilities.areas as { kind: 'pond' | 'lawn' | 'paved'; label: string; ring: XZ[] }[];
+const PATHS = facilities.paths as { kind: string; label: string; width: number; path: XZ[] }[];
+
+type Mat = 'post' | 'roof' | 'deck' | 'red' | 'yellow' | 'blue' | 'steel' | 'wood';
+const MAT_COLOR: Record<Mat, string> = {
+  post: '#e8e4dc',
+  roof: '#6d5848',
+  deck: '#a07a55',
+  red: '#d65a3f',
+  yellow: '#e8b23a',
+  blue: '#3f7fb5',
+  steel: '#b9c0c6',
+  wood: '#8a6a4a',
+};
+
+function box(w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  if (ry) g.rotateY(ry);
+  g.translate(x, y, z);
+  return g.toNonIndexed();
+}
+
+/** 놀이터: 기둥 4개 + 1.2 m 단 + 지붕, 미끄럼틀, 그네 틀 */
+function playground(w: number): [THREE.BufferGeometry, Mat][] {
+  const out: [THREE.BufferGeometry, Mat][] = [];
+  const tx = -w * 0.18;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) out.push([box(0.12, 2.6, 0.12, tx + sx * 0.9, 1.3, sz * 0.9), 'yellow']);
+  out.push([box(2, 0.1, 2, tx, 1.2, 0), 'blue']);
+  const roof = new THREE.ConeGeometry(1.6, 0.9, 4);
+  roof.rotateY(Math.PI / 4);
+  roof.translate(tx, 3.05, 0);
+  out.push([roof.toNonIndexed(), 'red']);
+  const slide = new THREE.BoxGeometry(0.6, 0.06, 2.6);
+  slide.rotateX(Math.atan2(1.2, 2.3));
+  slide.translate(tx, 0.62, 2.1);
+  out.push([slide.toNonIndexed(), 'red']);
+  // 그네
+  const sx = w * 0.25;
+  for (const z of [-1.2, 1.2]) {
+    const a = new THREE.CylinderGeometry(0.05, 0.05, 2.4, 6);
+    a.rotateX(0.25);
+    a.translate(sx, 1.15, z);
+    out.push([a.toNonIndexed(), 'steel']);
+  }
+  out.push([box(0.08, 0.08, 2.5, sx, 2.3, 0), 'steel']);
+  for (const z of [-0.5, 0.5]) out.push([box(0.45, 0.05, 0.2, sx, 0.45, z), 'red']);
+  return out;
+}
+
+/** 운동시설: 철봉·평행봉·스트레칭 기구 같은 기둥과 가로대 */
+function fitness(w: number): [THREE.BufferGeometry, Mat][] {
+  const out: [THREE.BufferGeometry, Mat][] = [];
+  const xs = [-w * 0.3, 0, w * 0.3];
+  xs.forEach((x, i) => {
+    const h = [2.1, 1.2, 1.5][i];
+    out.push([box(0.08, h, 0.08, x - 0.6, h / 2, 0), 'blue']);
+    out.push([box(0.08, h, 0.08, x + 0.6, h / 2, 0), 'blue']);
+    out.push([box(1.28, 0.06, 0.06, x, h, 0), 'steel']);
+  });
+  return out;
+}
+
+/** 휴게소(정자): 나무 데크 + 기둥 4개 + 모임지붕 + 벤치 */
+function rest(w: number): [THREE.BufferGeometry, Mat][] {
+  const out: [THREE.BufferGeometry, Mat][] = [];
+  const s = Math.min(w, 5) / 2;
+  out.push([box(2 * s, 0.35, 2 * s, 0, 0.175, 0), 'deck']);
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) out.push([box(0.2, 2.4, 0.2, sx * (s - 0.2), 1.55, sz * (s - 0.2)), 'wood']);
+  const roof = new THREE.ConeGeometry(s * 1.55, 1.1, 4);
+  roof.rotateY(Math.PI / 4);
+  roof.translate(0, 3.3, 0);
+  out.push([roof.toNonIndexed(), 'roof']);
+  for (const z of [-(s - 0.45), s - 0.45]) out.push([box(2 * s - 0.8, 0.08, 0.35, 0, 0.8, z), 'wood']);
+  return out;
+}
+
+/** 단지 안 나무 자리 (표현용): 동·시설·길·연못을 피해 격자 + 흔들기 */
+function complexTrees(): XZ[] {
+  const out: XZ[] = [];
+  let s = 12345;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const xs = COMPLEX_BOUNDARY.map((p) => p[0]);
+  const zs = COMPLEX_BOUNDARY.map((p) => p[1]);
+  const near = (x: number, z: number, path: XZ[], r: number) =>
+    path.some((p, i) => {
+      const q = path[i + 1];
+      if (!q) return Math.hypot(x - p[0], z - p[1]) < r;
+      const dx = q[0] - p[0];
+      const dz = q[1] - p[1];
+      const t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t) < r;
+    });
+  const dongBuf = DONGS.map((d) => d.footprint);
+  for (let x = Math.min(...xs); x < Math.max(...xs); x += 11)
+    for (let z = Math.min(...zs); z < Math.max(...zs); z += 11) {
+      const px = x + (rnd() - 0.5) * 7;
+      const pz = z + (rnd() - 0.5) * 7;
+      if (!inside(px, pz, COMPLEX_BOUNDARY)) continue;
+      if (near(px, pz, COMPLEX_BOUNDARY, 3)) continue;
+      if (dongBuf.some((f) => inside(px, pz, f) || near(px, pz, [...f, f[0]], 7))) continue;
+      if (PATHS.some((p) => near(px, pz, p.path, p.width / 2 + 2.5))) continue;
+      if (AREAS.some((a) => inside(px, pz, a.ring) || near(px, pz, [...a.ring, a.ring[0]], 2.5))) continue;
+      if (SPOTS.some((sp) => Math.hypot(px - sp.center[0], pz - sp.center[1]) < Math.max(...sp.size) / 2 + 3)) continue;
+      out.push([px, pz]);
+    }
+  return out;
+}
+
+const GROUND: { key: string; color: string; order: number }[] = [
+  { key: 'lawn', color: '#9cc27a', order: 6 },
+  { key: 'promenade', color: '#d3cab9', order: 7 },
+  { key: 'paved', color: '#c9c3b8', order: 7 },
+  { key: 'playground', color: '#cf8a62', order: 8 },
+  { key: 'fitness', color: '#6e9f86', order: 8 },
+  { key: 'rest', color: '#c8b79c', order: 8 },
+  { key: 'pondEdge', color: '#9a958c', order: 8 },
+  { key: 'pond', color: '#5f9bbd', order: 9 },
+];
+
+export function ComplexFacilities({ inInterior }: LayerProps) {
+  const { ground, props, trees } = useMemo(() => {
+    const g: Record<string, THREE.BufferGeometry[]> = {};
+    const add = (k: string, x: THREE.BufferGeometry | null) => x && (g[k] ??= []).push(x);
+    for (const a of AREAS) {
+      add(a.kind, areaGeometry(a.ring, 0.1));
+      if (a.kind === 'pond') add('pondEdge', ribbon([...a.ring, a.ring[0]], 1.2, 0.1));
+    }
+    for (const p of PATHS) add('promenade', ribbon(p.path, p.width, 0.1));
+    const pm: Record<Mat, THREE.BufferGeometry[]> = { post: [], roof: [], deck: [], red: [], yellow: [], blue: [], steel: [], wood: [] };
+    for (const sp of SPOTS) {
+      const [w, d] = sp.size;
+      const [cx, cz] = sp.center;
+      const ring: XZ[] = [
+        [-w / 2, -d / 2],
+        [w / 2, -d / 2],
+        [w / 2, d / 2],
+        [-w / 2, d / 2],
+      ].map(([x, z]) => [cx + x * Math.cos(sp.rot) - z * Math.sin(sp.rot), cz + x * Math.sin(sp.rot) + z * Math.cos(sp.rot)]);
+      add(sp.kind, areaGeometry(ring, 0.1));
+      const parts = sp.kind === 'playground' ? playground(w) : sp.kind === 'fitness' ? fitness(w) : rest(w);
+      const m = new THREE.Matrix4().makeRotationY(-sp.rot).setPosition(cx, 0, cz);
+      for (const [geo, mat] of parts) {
+        geo.applyMatrix4(m);
+        pm[mat].push(geo);
+      }
+    }
+    const merge = (list: THREE.BufferGeometry[]) => {
+      if (!list.length) return null;
+      const out = mergeGeometries(list);
+      list.forEach((x) => x.dispose());
+      return out;
+    };
+    // 나무
+    const pts = complexTrees();
+    const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#6a8d4e', roughness: 0.9, flatShading: true }), pts.length);
+    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.2, 1, 5), new THREE.MeshStandardMaterial({ color: '#6b5643', roughness: 1 }), pts.length);
+    const mm = new THREE.Matrix4();
+    pts.forEach(([x, z], i) => {
+      const h = 5 + ((i * 7919) % 100) / 25; // 5~9 m
+      const r = h * 0.3;
+      mm.compose(new THREE.Vector3(x, h - r, z), new THREE.Quaternion(), new THREE.Vector3(r, r * 1.15, r));
+      crown.setMatrixAt(i, mm);
+      mm.compose(new THREE.Vector3(x, (h - r) / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, h - r, 1));
+      trunk.setMatrixAt(i, mm);
+    });
+    crown.computeBoundingSphere();
+    trunk.computeBoundingSphere();
+    return {
+      ground: Object.fromEntries(Object.entries(g).map(([k, v]) => [k, merge(v)])),
+      props: Object.fromEntries(Object.entries(pm).map(([k, v]) => [k, merge(v)])) as Record<Mat, THREE.BufferGeometry | null>,
+      trees: { crown, trunk },
+    };
+  }, []);
+  useEffect(
+    () => () => {
+      Object.values(ground).forEach((x) => x?.dispose());
+      Object.values(props).forEach((x) => x?.dispose());
+      for (const im of [trees.crown, trees.trunk]) {
+        im.geometry.dispose();
+        (im.material as THREE.Material).dispose();
+        im.dispose();
+      }
+    },
+    [ground, props, trees],
+  );
+
+  return (
+    <group>
+      {GROUND.map(({ key, color, order }) =>
+        ground[key] ? (
+          <mesh key={key} geometry={ground[key]!} renderOrder={order} receiveShadow>
+            <meshStandardMaterial color={color} roughness={key === 'pond' ? 0.2 : 1} depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-4 - order} />
+          </mesh>
+        ) : null,
+      )}
+      {(Object.keys(MAT_COLOR) as Mat[]).map((m) =>
+        props[m] ? (
+          <mesh key={m} geometry={props[m]!} castShadow receiveShadow>
+            <meshStandardMaterial color={MAT_COLOR[m]} roughness={m === 'steel' ? 0.4 : 0.8} metalness={m === 'steel' ? 0.3 : 0} />
+          </mesh>
+        ) : null,
+      )}
+      <primitive object={trees.crown} castShadow />
+      <primitive object={trees.trunk} />
+      {/* 시설 이름 (단지 보기에서만; 내부에서는 숨김 — 라벨을 내리지 않고 숨기는 이유는 DongLabels와 같음) */}
+      {[...SPOTS.map((s) => ({ label: s.label, at: s.center })), ...AREAS.filter((a) => a.kind !== 'paved').map((a) => ({ label: a.label, at: centroid(a.ring) }))].map((l, i) => (
+        <Html key={i} position={[l.at[0], 6, l.at[1]]} center zIndexRange={[9, 0]} style={{ pointerEvents: 'none', display: inInterior ? 'none' : undefined }}>
+          <div className="facility-label">{l.label}</div>
+        </Html>
+      ))}
+    </group>
+  );
+}
+
+function centroid(r: XZ[]): XZ {
+  return [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
+}

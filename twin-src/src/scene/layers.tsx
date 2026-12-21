@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { TERRAIN } from '../analysis/terrain';
 import { CONTEXT_BUILDINGS, DONGS } from '../domain/model';
 import { EnvironmentLayer } from './Environment';
+import { ComplexFacilities } from './ComplexFacilities';
 import {
   CONTEXT_APT_PALETTES,
   CONTEXT_FLOOR,
@@ -188,5 +189,6 @@ export const LAYERS: LayerDef[] = [
   { id: 'labels', label: '동 번호', defaultOn: true, Component: DongLabels },
   { id: 'context', label: '주변 건물 (OSM·건축물대장)', defaultOn: true, Component: ContextBuildings },
   { id: 'env', label: '하천·녹지·도로 (OSM)', defaultOn: true, Component: EnvironmentLayer },
+  { id: 'facilities', label: '단지 시설 (배치도, 참고)', defaultOn: true, Component: ComplexFacilities },
   { id: 'terrain', label: '산 능선 (지형, 추정)', defaultOn: true, Component: TerrainSkyline },
 ];

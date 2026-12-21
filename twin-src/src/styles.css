@@ -179,3 +179,4 @@ button.primary:disabled { opacity: 0.5; }
 :focus-visible { outline: 2px solid #1d5fa8; outline-offset: 2px; }
 .unit-grid td.unit:focus-visible { outline: 2px solid #1d5fa8; outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.facility-label { font-size: 11px; background: rgba(40, 90, 60, 0.82); color: #fff; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }

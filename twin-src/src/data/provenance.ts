@@ -46,7 +46,7 @@ export const SOURCES = {
     publisher: '분양 홍보 사이트(centralxi.github.io)',
     date: '2014',
     location: '/complex/arrange.html (images/wj_arrange_img.jpg)',
-    terms: '동 번호와 위치 대조에만 사용',
+    terms: '동 번호와 위치 대조, 단지 안 시설 위치 판독(참고)에 사용',
   },
   bldreg: {
     title: '건축물대장 표제부·총괄표제부 (창곡동 504번지, 위례센트럴자이)',
@@ -84,10 +84,17 @@ export const SOURCES = {
     location: 'https://www.openstreetmap.org/way/857494929',
     terms: 'ODbL 1.0 — 저작자 표시(© OpenStreetMap contributors) 및 파생 DB 동일조건 공개 의무',
   },
+  facilities: {
+    title: '분양 단지 배치도 — 단지 안 어린이놀이터·주민운동시설·휴게소·중앙광장·연못·보행로 위치 판독',
+    publisher: '분양 홍보 사이트(centralxi.github.io)',
+    date: '2014',
+    location: '/complex/arrange.html',
+    terms: '분양 홍보 자료 — 동 표기 9곳 기준 아핀 정합(오차 약 4 m). 준공 후 실제 배치·시설 형태와 다를 수 있음',
+  },
   eyeview: {
     title: '분양 홍보 조감도 (단지 외벽 배색 참고: 흰색·밝은 회색 벽, 주황 포인트, 짙은 갈색 저층부)',
     publisher: '분양 사이트 (images/wj_eyeview_img.jpg)',
-    date: '분양 당시',
+    date: '2014',
     location: '/images/wj_eyeview_img.jpg',
     terms: '분양 홍보 렌더링 — 준공 후 실제 도색과 다를 수 있음',
   },
