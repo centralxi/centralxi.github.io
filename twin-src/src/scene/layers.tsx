@@ -7,6 +7,8 @@ import { useExtrudedGeometry } from './Extruded';
 
 export interface LayerProps {
   selectedDong: number | null;
+  /** 세대 내부 보기 중: 레이어를 내리지 않고 숨김 */
+  inInterior?: boolean;
 }
 
 export interface LayerDef {
@@ -43,7 +45,9 @@ function ContextBuildings() {
   );
 }
 
-function DongLabels({ selectedDong }: LayerProps) {
+// 세대 내부에서는 라벨을 언마운트하지 않고 숨긴다. 들어가는 순간 <Html> 라벨을 한꺼번에 내리면
+// 프로덕션 빌드 첫 진입 때 removeChild NotFoundError가 났음(Phase 6에서 재현·확인).
+function DongLabels({ selectedDong, inInterior }: LayerProps) {
   return (
     <group>
       {DONGS.map((d) => (
@@ -52,7 +56,7 @@ function DongLabels({ selectedDong }: LayerProps) {
           position={[d.center[0], (d.height.value ?? 0) + 4, d.center[1]]}
           center
           zIndexRange={[10, 0]}
-          style={{ pointerEvents: 'none' }}
+          style={{ pointerEvents: 'none', display: inInterior ? 'none' : undefined }}
         >
           <div className={`dong-label${selectedDong === d.id ? ' selected' : ''}`}>
             {d.registerName.value?.replace('동', '') ?? d.id}

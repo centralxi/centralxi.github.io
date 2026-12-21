@@ -7,7 +7,12 @@
     <title>위례자연앤센트럴자이 3D 디지털 트윈</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- React가 그리면 사라짐. 첫 로딩(약 400 KB gzip) 동안 빈 화면 대신 -->
+      <p style="font: 15px system-ui, sans-serif; color: #555; text-align: center; margin-top: 40vh">
+        위례자연앤센트럴자이 3D 디지털 트윈 불러오는 중…
+      </p>
+    </div>
     <noscript>이 페이지는 JavaScript와 WebGL이 필요합니다.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

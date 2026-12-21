@@ -84,6 +84,8 @@ function NorthArrow() {
   );
 }
 
+const REDUCED_MOTION = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** 선택한 동(또는 호수)으로 회전 중심을 부드럽게 이동 */
 function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null; selectedUnit: UnitRef | null }) {
   const controls = useRef<OrbitControlsImpl>(null);
@@ -104,7 +106,8 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
   useFrame((state, dt) => {
     const c = controls.current;
     if (!c || !moving.current) return;
-    const k = 1 - Math.exp(-dt * 5);
+    // 움직임 줄이기 설정이면 한 번에 이동
+    const k = REDUCED_MOTION ? 1 : 1 - Math.exp(-dt * 5);
     const delta = goal.current.clone().sub(c.target);
     const step = delta.multiplyScalar(k);
     c.target.add(step);
@@ -146,6 +149,7 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
       camera={{ position: [260, 280, 420], fov: 40, near: 1, far: 6000 }}
       onPointerMissed={() => !interior && onSelect(null)}
       gl={{ antialias: true }}
+      aria-label="단지 3D 모형. 끌어서 회전, 휠·두 손가락으로 확대. 동·세대는 호수 검색이나 정보 패널의 세대 표로도 고를 수 있음"
     >
       <SunLight
         sun={sun}
@@ -171,8 +175,8 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
           <DongMesh key={d.id} dong={d} selected={selectedDong === d.id} onSelect={onSelect} />
         ))
       )}
-      {LAYERS.filter((l) => layersOn[l.id] && !(interior && l.id === 'labels')).map(({ id, Component }) => (
-        <Component key={id} selectedDong={selectedDong} />
+      {LAYERS.filter((l) => layersOn[l.id]).map(({ id, Component }) => (
+        <Component key={id} selectedDong={selectedDong} inInterior={!!interior} />
       ))}
       {interior ? (
         <>

@@ -17,6 +17,7 @@ npm run lines      # 단지 배치도 → 라인 위치(src/data/line_anchors.js
 ```
 
 - 계획: [docs/PLAN.md](docs/PLAN.md)
+- 링크 공유: 주소 해시에 보기 상태가 담김. 예 `/twin/#v=sun&d=2026-12-21&t=780&u=3205-803` (`in=1` = 세대 내부)
 - 데이터 출처·이용조건·확인 상태: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)
 
 ## 구조

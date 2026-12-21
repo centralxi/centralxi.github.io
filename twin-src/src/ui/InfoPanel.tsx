@@ -4,8 +4,22 @@ import { dir8 } from '../domain/unitGeometry';
 import { REFERENCE, SUN_SLOTS, SUN_START_MIN, SUN_STEP_MIN, VIEW_RANGE } from '../analysis/unitAnalysis';
 import { unitIndex, type AnalysisState } from '../analysis/useAnalysis';
 import { analyzedRooms } from '../analysis/roomSun';
+import { Sheet } from './Sheet';
+import { formatMinutes } from '../sun/sun';
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}` : `${min}분`);
+
+/** 화면 읽기 프로그램용: 일조 구간을 글로 */
+function sunSpans(slots: Uint8Array): string {
+  const spans: string[] = [];
+  for (let i = 0; i < slots.length; i++) {
+    if (!slots[i] || (i > 0 && slots[i - 1])) continue;
+    let j = i;
+    while (j + 1 < slots.length && slots[j + 1]) j++;
+    spans.push(`${formatMinutes(SUN_START_MIN + i * SUN_STEP_MIN)}~${formatMinutes(SUN_START_MIN + (j + 1) * SUN_STEP_MIN)}`);
+  }
+  return spans.length ? `08~16시 중 햇빛 드는 시간: ${spans.join(', ')}` : '08~16시 중 햇빛 드는 시간 없음';
+}
 
 /** 08~16시 일조 띠: 칸 = 5분, 노랑 = 일조. 참고 구간(09~15시) 밑줄, 현재 시각 세로선 */
 function SunStrip({ slots, minutes }: { slots: Uint8Array; minutes: number }) {
@@ -13,7 +27,7 @@ function SunStrip({ slots, minutes }: { slots: Uint8Array; minutes: number }) {
   const cw = W / SUN_SLOTS;
   const x = (min: number) => ((min - SUN_START_MIN) / SUN_STEP_MIN) * cw;
   return (
-    <svg className="sun-strip" viewBox={`0 0 ${W} 30`} width="100%" role="img" aria-label="08~16시 일조 시간대">
+    <svg className="sun-strip" viewBox={`0 0 ${W} 30`} width="100%" role="img" aria-label={sunSpans(slots)}>
       {Array.from(slots, (v, i) => (
         <rect key={i} x={i * cw} y={2} width={cw + 0.2} height={14} fill={v ? '#f2b631' : '#5d6675'} />
       ))}
@@ -133,6 +147,16 @@ function UnitGrid({ dong, selectedHo, onPick }: { dong: Dong; selectedHo: number
                     style={{ background: u.ho === selectedHo ? undefined : UNIT_TYPES[u.type].color }}
                     title={`${u.ho}호 · ${UNIT_TYPES[u.type].label}`}
                     onClick={() => onPick(u.ho)}
+                    tabIndex={0}
+                    role="button"
+                    aria-pressed={u.ho === selectedHo}
+                    aria-label={`${u.ho}호 ${UNIT_TYPES[u.type].label}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onPick(u.ho);
+                      }
+                    }}
                   >
                     {u.ho}
                   </td>
@@ -282,7 +306,7 @@ export function InfoPanel({
 }) {
   if (!dong) {
     return (
-      <aside className="panel info">
+      <Sheet className="info" label="단지 정보" collapsedByDefault>
         <h2>위례자연앤센트럴자이</h2>
         <p className="muted">
           {R.newPlatPlc} · {R.platPlc.replace('경기도 성남시 수정구 ', '')} · 위례지구 A2-2블록
@@ -318,11 +342,11 @@ export function InfoPanel({
           별도 건축물로 등록되어 있으며, 어느 동 저층에 있는지는 대장에 없습니다(배치도의 보육시설·게스트하우스 표기와 명칭만 대응).
         </p>
         <p className="muted small">건물을 클릭하면 동별 정보를 볼 수 있습니다.</p>
-      </aside>
+      </Sheet>
     );
   }
   return (
-    <aside className="panel info">
+    <Sheet className="info" label="동·세대 정보" resetKey={`${dong.id}-${unit?.ho ?? ''}`}>
       <button className="close" onClick={onClose} aria-label="닫기">
         ×
       </button>
@@ -393,6 +417,6 @@ export function InfoPanel({
           OSM {dong.osmId}
         </a>
       </p>
-    </aside>
+    </Sheet>
   );
 }

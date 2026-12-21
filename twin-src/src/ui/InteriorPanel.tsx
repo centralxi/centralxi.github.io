@@ -1,3 +1,4 @@
+import { Sheet } from './Sheet';
 import { useEffect, useRef } from 'react';
 import { UNIT_TYPES } from '../data/dongs';
 import { INTERIOR_ASSUMPTIONS, PLAN_INFO } from '../domain/unitInterior';
@@ -53,7 +54,7 @@ export function InteriorPanel({
   };
 
   return (
-    <aside className="panel interior-panel" aria-label="세대 내부 보기">
+    <Sheet className="interior-panel" label="세대 내부 보기" collapsedByDefault>
       <div className="row">
         <h2>{title}</h2>
         <button onClick={onExit}>나가기 (Esc)</button>
@@ -110,6 +111,6 @@ export function InteriorPanel({
         </ul>
         <div className="muted">출처: {PLAN_INFO.source}</div>
       </details>
-    </aside>
+    </Sheet>
   );
 }

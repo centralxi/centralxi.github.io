@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { SOURCES, STATUS_LABEL, type Status } from '../data/provenance';
 
 const STATUS_DESC: Record<Status, string> = {
@@ -8,10 +9,27 @@ const STATUS_DESC: Record<Status, string> = {
 };
 
 export function SourcesDialog({ onClose }: { onClose: () => void }) {
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  // 열면 닫기 버튼으로 초점, Esc로 닫기, 닫으면 원래 초점으로
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    closeBtn.current?.focus();
+    // 캡처 단계에서 받아 막음: 세대 내부 보기의 Esc(나가기)까지 같이 눌리지 않게
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      prev?.focus?.();
+    };
+  }, [onClose]);
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="데이터 출처">
-        <button className="close" onClick={onClose} aria-label="닫기">
+      <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="데이터 출처">
+        <button className="close" onClick={onClose} aria-label="닫기" ref={closeBtn}>
           ×
         </button>
         <h2>데이터 출처와 확인 상태</h2>

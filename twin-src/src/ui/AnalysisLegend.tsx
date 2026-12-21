@@ -2,9 +2,12 @@ import { ASSUMPTIONS, REFERENCE } from '../analysis/unitAnalysis';
 import { INTERIOR_ASSUMPTIONS } from '../domain/unitInterior';
 import { SUN_BINS, VIEW_BINS } from '../analysis/scales';
 import type { AnalysisState } from '../analysis/useAnalysis';
+import { useState } from 'react';
+import { isNarrow } from './Sheet';
 
 export function AnalysisLegend({ mode, date, analysis }: { mode: 'sun' | 'view'; date: string; analysis: AnalysisState }) {
   const bins = mode === 'sun' ? SUN_BINS : VIEW_BINS;
+  const [open, setOpen] = useState(() => !isNarrow());
   const rooms = analysis.rooms;
   const ready = mode === 'sun' ? rooms && !analysis.pending : analysis.view;
   let meets = 0;
@@ -15,10 +18,20 @@ export function AnalysisLegend({ mode, date, analysis }: { mode: 'sun' | 'view';
       if (k >= 0 && (rooms.continuous[k] >= REFERENCE.continuousMin || rooms.total[k] >= REFERENCE.totalMin)) meets++;
     }
   return (
-    <section className="panel legend" aria-label="분석 범례">
+    <section className={`panel legend${open ? '' : ' closed'}`} aria-label="분석 범례">
       <h3>
+        <button className="legend-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)} title={open ? '범례 접기' : '범례 펼치기'}>
+          {open ? '▾' : '▸'}
+        </button>
         {mode === 'sun' ? `일조 · ${date}` : '조망 · 정면 ±60° 평균 시야 거리'} <span className="badge estimated">추정</span>
       </h3>
+      {!open && (
+        <div className="legend-bar" aria-hidden>
+          {bins.map((b) => (
+            <i key={b.label} style={{ background: b.color }} title={b.label} />
+          ))}
+        </div>
+      )}
       {mode === 'sun' && <div className="small muted">거실 창(평면도 위치) 기준, 09~15시 중 가장 긴 연속 일조</div>}
       <ul>
         {bins.map((b) => (

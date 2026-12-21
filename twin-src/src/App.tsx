@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { binColor, SUN_BINS, VIEW_BINS } from './analysis/scales';
 import { unitIndex, useAnalysis } from './analysis/useAnalysis';
 import { DONG_BY_ID, findUnit, ORIGIN, type UnitRef } from './domain/model';
 import { interiorFrame, mirrorPlan, PLANS, spawnPoint } from './domain/unitInterior';
 import type { PoseStore } from './scene/FirstPersonRig';
 import type { InteriorView } from './scene/Viewer';
+import { WalkPad } from './ui/WalkPad';
 import { InteriorPanel } from './ui/InteriorPanel';
 import type { UnitColorFn } from './scene/UnitCells';
 import { AnalysisLegend } from './ui/AnalysisLegend';
@@ -15,6 +16,11 @@ import { InfoPanel } from './ui/InfoPanel';
 import { SourcesDialog } from './ui/SourcesDialog';
 import { TimeControls } from './ui/TimeControls';
 import { UnitSearch } from './ui/UnitSearch';
+import { formatHash, parseHash } from './ui/urlState';
+
+
+// 처음 열 때 주소 해시의 상태 (공유 링크)
+const INITIAL = parseHash(window.location.hash);
 
 function todayKst(): string {
   return new Date(Date.now() + KST_OFFSET_MIN * 60000).toISOString().slice(0, 10);
@@ -23,8 +29,9 @@ function todayKst(): string {
 const PLAY_MINUTES_PER_SECOND = 40;
 
 export default function App() {
-  const [date, setDate] = useState(todayKst);
+  const [date, setDate] = useState(() => INITIAL.date ?? todayKst());
   const [minutes, setMinutes] = useState(() => {
+    if (INITIAL.minutes !== undefined) return INITIAL.minutes;
     // 지금이 낮이면 현재 시각, 아니면 오전 10시로 시작
     const m = dateToKstMinutes(new Date());
     const t = dayTimes(todayKst(), ORIGIN);
@@ -32,9 +39,9 @@ export default function App() {
     return day ? m : 10 * 60;
   });
   const [playing, setPlaying] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [selectedUnit, setSelectedUnit] = useState<UnitRef | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>('mass');
+  const [selected, setSelected] = useState<number | null>(INITIAL.dong ?? null);
+  const [selectedUnit, setSelectedUnit] = useState<UnitRef | null>(INITIAL.unit ?? null);
+  const [viewMode, setViewMode] = useState<ViewMode>(INITIAL.view ?? (INITIAL.unit ? 'units' : 'mass'));
   const selectDong = (id: number | null) => {
     setSelected(id);
     setSelectedUnit(null);
@@ -46,7 +53,10 @@ export default function App() {
   };
   const [showSources, setShowSources] = useState(false);
   // 세대 내부 1인칭 보기
-  const [inside, setInside] = useState<{ unit: UnitRef; mirrored: boolean } | null>(null);
+  const [inside, setInside] = useState<{
+    unit: UnitRef;
+    mirrored: boolean;
+  } | null>(INITIAL.inside && INITIAL.unit ? { unit: INITIAL.unit, mirrored: !!INITIAL.mirrored } : null);
   const interior = useMemo<InteriorView | null>(() => {
     if (!inside) return null;
     const u = findUnit(inside.unit);
@@ -55,12 +65,54 @@ export default function App() {
     if (!u || !d || !frame) return null;
     const plan = inside.mirrored ? mirrorPlan(PLANS[u.type]) : PLANS[u.type];
     const start = spawnPoint(plan);
-    const pose: PoseStore = { u: start[0], v: start[1], heading: Math.PI, teleport: null };
-    return { dongId: d.id, plan, frame, mirrored: inside.mirrored, start, pose };
+    const pose: PoseStore = {
+      u: start[0],
+      v: start[1],
+      heading: Math.PI,
+      teleport: null,
+    };
+    return {
+      dongId: d.id,
+      plan,
+      frame,
+      mirrored: inside.mirrored,
+      start,
+      pose,
+    };
   }, [inside]);
   const [layersOn, setLayersOn] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, l.defaultOn])));
 
   const sun = useMemo(() => sunState(kstToDate(date, minutes), ORIGIN), [date, minutes]);
+
+  // 상태 → 주소 (기록을 쌓지 않고 바꿔 씀). 재생 중에는 시각을 쓰지 않음
+  const hashMinutes = playing ? null : Math.floor(minutes);
+  const hash = formatHash({
+    view: viewMode,
+    date,
+    minutes: hashMinutes ?? undefined,
+    dong: selected ?? undefined,
+    unit: selectedUnit ?? undefined,
+    inside: !!inside,
+    mirrored: inside?.mirrored,
+  });
+  useEffect(() => {
+    if (playing) return;
+    if (window.location.hash !== hash) window.history.replaceState(null, '', hash || window.location.pathname + window.location.search);
+  }, [hash, playing]);
+  // 주소 → 상태 (같은 탭에 다른 링크를 붙여 넣은 경우)
+  useEffect(() => {
+    const onHash = () => {
+      const s = parseHash(window.location.hash);
+      if (s.date) setDate(s.date);
+      if (s.minutes !== undefined) setMinutes(s.minutes);
+      setViewMode(s.view ?? (s.unit ? 'units' : 'mass'));
+      setSelected(s.dong ?? null);
+      setSelectedUnit(s.unit ?? null);
+      setInside(s.inside && s.unit ? { unit: s.unit, mirrored: !!s.mirrored } : null);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     if (!playing) return;
@@ -102,8 +154,25 @@ export default function App() {
     return analysisMode ? () => '#cfcac2' : null;
   }, [viewMode, analysis, analysisMode]);
 
+  // 좁은 화면 배치용: 제목·시각 패널 높이를 CSS 변수로
+  const appRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const app = appRef.current;
+    if (!app) return;
+    const head = app.querySelector<HTMLElement>('.title');
+    const time = app.querySelector<HTMLElement>('.time');
+    const ro = new ResizeObserver(() => {
+      if (head) app.style.setProperty('--header-h', `${head.offsetTop + head.offsetHeight}px`);
+      if (time) app.style.setProperty('--time-h', `${app.clientHeight - time.offsetTop + 8}px`);
+    });
+    if (head) ro.observe(head);
+    if (time) ro.observe(time);
+    ro.observe(app);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <div className="app">
+    <div className="app" ref={appRef}>
       <Viewer
         sun={sun}
         selectedDong={selected}
@@ -117,35 +186,36 @@ export default function App() {
       />
       <header className="panel title">
         <h1>위례자연앤센트럴자이 3D 디지털 트윈</h1>
-        <span className="muted small">Phase 5 · 데이터 확인 상태 표기</span>
+        <span className="muted small">Phase 6 · 데이터 확인 상태 표기</span>
         <div className="layers">
-          <span className="seg" role="radiogroup" aria-label="보기">
-            <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} role="radio" aria-checked={viewMode === 'mass'}>
+          <span className="seg" role="group" aria-label="보기">
+            <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} aria-pressed={viewMode === 'mass'}>
               동
             </button>
-            <button className={viewMode === 'units' ? 'active' : ''} onClick={() => setViewMode('units')} role="radio" aria-checked={viewMode === 'units'}>
+            <button
+              className={viewMode === 'units' ? 'active' : ''}
+              onClick={() => setViewMode('units')}
+              aria-pressed={viewMode === 'units'}
+            >
               세대
             </button>
-            <button className={viewMode === 'sun' ? 'active' : ''} onClick={() => setViewMode('sun')} role="radio" aria-checked={viewMode === 'sun'}>
+            <button className={viewMode === 'sun' ? 'active' : ''} onClick={() => setViewMode('sun')} aria-pressed={viewMode === 'sun'}>
               일조
             </button>
-            <button className={viewMode === 'view' ? 'active' : ''} onClick={() => setViewMode('view')} role="radio" aria-checked={viewMode === 'view'}>
+            <button className={viewMode === 'view' ? 'active' : ''} onClick={() => setViewMode('view')} aria-pressed={viewMode === 'view'}>
               조망
             </button>
           </span>
           {LAYERS.map((l) => (
             <label key={l.id}>
-              <input
-                type="checkbox"
-                checked={layersOn[l.id]}
-                onChange={(e) => setLayersOn((s) => ({ ...s, [l.id]: e.target.checked }))}
-              />
+              <input type="checkbox" checked={layersOn[l.id]} onChange={(e) => setLayersOn((s) => ({ ...s, [l.id]: e.target.checked }))} />
               {l.label}
             </label>
           ))}
           <button className="link" onClick={() => setShowSources(true)}>
             데이터 출처
           </button>
+          <CopyLink />
         </div>
         <UnitSearch onFound={selectUnit} />
       </header>
@@ -165,17 +235,18 @@ export default function App() {
           })()}
         />
       ) : (
-      <InfoPanel
-        onEnter={(u) => setInside({ unit: u, mirrored: false })}
-        dong={dong}
-        unit={selectedUnit}
-        onSelectUnit={selectUnit}
-        onClose={() => selectDong(null)}
-        analysis={analysis}
-        date={date}
-        minutes={minutes}
-      />
+        <InfoPanel
+          onEnter={(u) => setInside({ unit: u, mirrored: false })}
+          dong={dong}
+          unit={selectedUnit}
+          onSelectUnit={selectUnit}
+          onClose={() => selectDong(null)}
+          analysis={analysis}
+          date={date}
+          minutes={minutes}
+        />
       )}
+      {interior && <WalkPad pose={interior.pose} />}
       {analysisMode && !interior && <AnalysisLegend mode={viewMode} date={date} analysis={analysis} />}
       <TimeControls
         date={date}
@@ -195,5 +266,33 @@ export default function App() {
       </footer>
       {showSources && <SourcesDialog onClose={() => setShowSources(false)} />}
     </div>
+  );
+}
+
+/** 지금 보기(세대·날짜·시각·보기 방식)를 담은 주소 복사 */
+function CopyLink() {
+  const [done, setDone] = useState<null | 'ok' | 'fail'>(null);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(null), 2000);
+    return () => clearTimeout(t);
+  }, [done]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setDone('ok');
+    } catch {
+      setDone('fail');
+    }
+  };
+  return (
+    <>
+      <button className="link" onClick={copy} title="세대·날짜·시각·보기 방식을 담은 주소를 복사">
+        링크 복사
+      </button>
+      <span role="status" className="small muted">
+        {done === 'ok' ? '복사됨' : done === 'fail' ? '복사 실패 — 주소창의 주소를 쓰세요' : ''}
+      </span>
+    </>
   );
 }

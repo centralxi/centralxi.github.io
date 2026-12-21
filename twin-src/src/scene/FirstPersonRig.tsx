@@ -19,6 +19,8 @@ export interface PoseStore {
   heading: number;
   /** 미니맵 클릭으로 순간이동 요청 */
   teleport: [number, number] | null;
+  /** 화면 이동 버튼(터치): [앞(+)/뒤(−), 오른쪽(+)/왼쪽(−)] */
+  stick?: [number, number];
 }
 
 const WALK = 1.4; // m/s
@@ -105,6 +107,9 @@ export function FirstPersonRig({
     window.addEventListener('keyup', ku);
     window.addEventListener('blur', blur);
     el.style.cursor = 'grab';
+    // 터치 드래그가 페이지 스크롤·확대로 가지 않도록
+    const savedTouch = el.style.touchAction;
+    el.style.touchAction = 'none';
     return () => {
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointermove', move);
@@ -113,6 +118,7 @@ export function FirstPersonRig({
       window.removeEventListener('keyup', ku);
       window.removeEventListener('blur', blur);
       el.style.cursor = '';
+      el.style.touchAction = savedTouch;
     };
   }, [gl]);
 
@@ -122,8 +128,9 @@ export function FirstPersonRig({
       pose.teleport = null;
     }
     const k = keys.current;
-    const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    const s = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+    const st = pose.stick ?? [0, 0];
+    const f = Math.sign((k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + st[0]);
+    const s = Math.sign((k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) + st[1]);
     const turn = (k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0);
     yaw.current += turn * 1.8 * Math.min(dt, 0.05);
     if (f || s) {
