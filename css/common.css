@@ -543,15 +543,6 @@ div.alternative_winner div.button_center {
 	text-align: center;
 }
 /* ---- 보관본 안내 (2026 정리) ---- */
-div.archive-notice {
-	padding: 8px 16px;
-	text-align: center;
-	font-size: 13px;
-	line-height: 1.5;
-	color: #4a3b12;
-	background: #fff4d6;
-	border-bottom: 1px solid #e6cf8f;
-}
 p.archive-foot {
 	margin: 10px 0 0;
 	font-size: 12px;
