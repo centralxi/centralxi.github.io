@@ -101,7 +101,7 @@ export function InteriorPanel({
           ☀ = 그 날짜 09~15시 연속 일조 (평면도 창 기준 추정{mirrored ? ', 좌우 반전 전 방향으로 계산한 값' : ''})
         </p>
       )}
-      <p className="small">드래그: 둘러보기 · W A S D / ↑↓: 이동 · ←→: 돌기 · Shift: 빠르게 · 미니맵 클릭: 그 자리로</p>
+      <p className="small">드래그: 둘러보기 · 두 손가락 집기·마우스 휠: 확대·축소 · W A S D / ↑↓: 이동 · ←→: 돌기 · Shift: 빠르게 · 미니맵 클릭: 그 자리로</p>
       <label className="small">
         <input type="checkbox" checked={mirrored} onChange={onMirror} /> 좌우 반전 <span className="badge unknown">미확인</span>
       </label>

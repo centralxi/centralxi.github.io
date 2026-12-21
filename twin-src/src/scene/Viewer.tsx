@@ -34,8 +34,6 @@ export interface ViewerTools {
   capture: () => string;
   /** 단지 보기 처음 시점으로 */
   resetView: () => void;
-  /** 단지 보기 확대(<1)·축소(>1): 회전 중심까지 거리에 곱함 */
-  zoom: (factor: number) => void;
 }
 
 const START_CAMERA: [number, number, number] = [260, 280, 420];
@@ -90,14 +88,6 @@ function ToolsBridge({ tools }: { tools: React.MutableRefObject<ViewerTools | nu
         if (!controls) return;
         controls.target.set(0, 0, 0);
         camera.position.set(...START_CAMERA);
-        controls.update();
-        invalidate();
-      },
-      zoom: (factor) => {
-        if (!controls) return;
-        const off = camera.position.clone().sub(controls.target);
-        const len = Math.min(controls.maxDistance, Math.max(controls.minDistance, off.length() * factor));
-        camera.position.copy(controls.target).add(off.setLength(len));
         controls.update();
         invalidate();
       },
