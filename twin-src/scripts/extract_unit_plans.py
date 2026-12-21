@@ -167,6 +167,11 @@ def main():
                 r = plan_fixtures.refine(crop, box)
                 fixture_block[r[1] : r[3], r[0] : r[2]] = True
                 fixtures.append({"kind": kind, "box": to_uv((r[0] + x0, r[1] + y0, r[2] + x0, r[3] + y0)), "wall": side[wall]})
+            for kind, (kx0, ky0, kx1, ky1), wall in plan_fixtures.KITCHEN.get(t, []):
+                if kind in ("counter", "island"):  # 그림 가장자리가 남지 않게 1화소 넓힘
+                    kx0, ky0, kx1, ky1 = kx0 - 1, ky0 - 1, kx1 + 1, ky1 + 1
+                    fixture_block[max(ky0, 0) : ky1, max(kx0, 0) : kx1] = True
+                fixtures.append({"kind": kind, "box": to_uv((kx0 + x0, ky0 + y0, kx1 + x0, ky1 + y0)), "wall": side[wall]})
             glass = []
             for gx0, gy0, gx1, gy1 in plan_fixtures.GLASS.get(t, []):
                 fixture_block[min(gy0, gy1) - 1 : max(gy0, gy1) + 2, min(gx0, gx1) - 1 : max(gx0, gx1) + 2] = True

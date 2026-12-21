@@ -103,7 +103,7 @@ describe('욕실 설비 (평면도 판독)', () => {
       expect(kinds, t).toContain('toilet');
       expect(kinds, t).toContain('basin');
       expect(kinds, t).toContain('bathtub');
-      for (const f of p.fixtures) {
+      for (const f of p.fixtures.filter((f) => ['toilet', 'basin', 'bathtub'].includes(f.kind))) {
         const [u0, v0, u1, v1] = f.box;
         const w = u1 - u0;
         const d = v1 - v0;
@@ -112,6 +112,28 @@ describe('욕실 설비 (평면도 판독)', () => {
         // 설비 자리는 걸어 들어갈 수 없음
         expect(isFree(p, (u0 + u1) / 2, (v0 + v1) / 2), `${t} ${f.kind}`).toBe(false);
       }
+    }
+  });
+
+  it('주방: 조리대·개수대·쿡탑이 있고, 개수대·쿡탑은 조리대 위', () => {
+    const inside = (a: number[], b: number[]) => a[0] >= b[0] - 0.05 && a[1] >= b[1] - 0.05 && a[2] <= b[2] + 0.05 && a[3] <= b[3] + 0.05;
+    for (const t of TYPES) {
+      const p = PLANS[t];
+      const counters = p.fixtures.filter((f) => f.kind === 'counter');
+      expect(counters.length, t).toBeGreaterThan(0);
+      for (const kind of ['sink', 'cooktop'] as const) {
+        const f = p.fixtures.filter((x) => x.kind === kind);
+        expect(f.length, `${t} ${kind}`).toBe(1);
+        expect(counters.some((c) => inside(f[0].box, c.box)), `${t} ${kind}`).toBe(true);
+      }
+      for (const c of counters) {
+        const [u0, v0, u1, v1] = c.box;
+        expect(Math.min(u1 - u0, v1 - v0), `${t} 조리대 깊이`).toBeGreaterThan(0.55);
+        expect(Math.min(u1 - u0, v1 - v0), `${t} 조리대 깊이`).toBeLessThan(0.8);
+        expect(isFree(p, (u0 + u1) / 2, (v0 + v1) / 2), `${t} 조리대`).toBe(false);
+      }
+      // 59A 외에는 아일랜드·반도형 식탁
+      expect(p.fixtures.some((f) => f.kind === 'island'), t).toBe(t !== '59A');
     }
   });
 
