@@ -88,5 +88,25 @@ export const UPPER_RING: XZ[] = (() => {
   const mid = STEP_LINE.filter(([, z]) => z > lo && z < hi);
   const back = exitZ < entryZ ? mid : [...mid].reverse();
   out.push([stepLineX(exitZ), exitZ], ...back, [stepLineX(entryZ), entryZ]);
-  return out;
+  return dropCollinear(out);
 })();
+
+/** 한 직선 위에 놓인 가운데 점을 지운다 (경계를 1 m 간격으로 따라가며 생긴 점들; 일조·조망 광선 검사가 변 수만큼 느려지므로) */
+function dropCollinear(ring: XZ[], tol = 0.02): XZ[] {
+  let pts = ring;
+  for (let changed = true; changed; ) {
+    changed = false;
+    const keep: XZ[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = keep.length ? keep[keep.length - 1] : pts[(i - 1 + pts.length) % pts.length];
+      const p = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const dist = len ? Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / len : 0;
+      if (dist < tol) changed = true;
+      else keep.push(p);
+    }
+    pts = keep;
+  }
+  return pts;
+}

@@ -143,6 +143,12 @@ export function complexFacadeTexture(wall: string, base: string, floors: number)
   return t;
 }
 
+/** 캐시한 단지 동 외벽 무늬를 모두 GPU에서 내리고 캐시도 비운다 (같은 무늬를 여러 동이 나눠 쓰므로 동마다 dispose하지 않음) */
+export function releaseComplexFacadeTextures() {
+  complexCache.forEach((t) => t.dispose());
+  complexCache.clear();
+}
+
 /** 주변 건물 배색 (추정): [벽, 포인트] */
 export const CONTEXT_APT_PALETTES: [string, string][] = [
   ['#e7e3d9', '#b7a287'],

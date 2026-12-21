@@ -70,6 +70,8 @@ interface Props {
   tools: React.MutableRefObject<ViewerTools | null>;
   /** 주소 cam= 시점: 바뀔 때 한 번 카메라·회전 중심을 옮김 */
   shot?: (CameraShot & { n: number }) | null;
+  /** cam= 시점을 적용한 뒤 부름 (App이 shot을 비워, 산책·내부에서 나와 FocusRig가 다시 마운트돼도 옛 시점으로 돌아가지 않게) */
+  onShotApplied?: () => void;
 }
 
 /** 캔버스 안에서 화면 저장·시점 초기화 기능을 바깥에 건넨다 */
@@ -144,7 +146,7 @@ function NorthArrow() {
 const REDUCED_MOTION = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** 선택한 동(또는 호수)으로 회전 중심을 부드럽게 이동 */
-function FocusRig({ selectedDong, selectedUnit, shot }: { selectedDong: number | null; selectedUnit: UnitRef | null; shot?: (CameraShot & { n: number }) | null }) {
+function FocusRig({ selectedDong, selectedUnit, shot, onShotApplied }: { selectedDong: number | null; selectedUnit: UnitRef | null; shot?: (CameraShot & { n: number }) | null; onShotApplied?: () => void }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const goal = useRef(new THREE.Vector3());
   const moving = useRef(false);
@@ -174,7 +176,8 @@ function FocusRig({ selectedDong, selectedUnit, shot }: { selectedDong: number |
     desiredDistance.current = null;
     c.update();
     invalidate();
-  }, [shot, camera, invalidate]);
+    onShotApplied?.();
+  }, [shot, camera, invalidate, onShotApplied]);
 
   useFrame((state, dt) => {
     const c = controls.current;
@@ -224,7 +227,7 @@ function KeepMounted({ show, children }: { show: boolean; children: React.ReactN
   return built || show ? <group visible={show}>{children}</group> : null;
 }
 
-export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior, walk, quality, tools, shot }: Props) {
+export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior, walk, quality, tools, shot, onShotApplied }: Props) {
   const hidden = interior?.dongId ?? null;
   const firstPerson = !!interior || !!walk;
   // 실내에서는 그림자 범위를 세대 주변으로 (렌더마다 새 객체를 만들면 SunLight가 매번 그림자 카메라를 다시 설정함)
@@ -299,7 +302,7 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
       ) : walk ? (
         <WalkRig start={walk.start} pose={walk.pose} speed={walk.speed} />
       ) : (
-        <FocusRig selectedDong={selectedDong} selectedUnit={selectedUnit} shot={shot} />
+        <FocusRig selectedDong={selectedDong} selectedUnit={selectedUnit} shot={shot} onShotApplied={onShotApplied} />
       )}
     </Canvas>
   );

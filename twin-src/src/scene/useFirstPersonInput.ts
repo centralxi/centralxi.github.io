@@ -6,6 +6,8 @@ import * as THREE from 'three';
 const LOOK_SPEED = 0.004; // rad/px
 const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
 
+const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
+
 export function useFirstPersonInput() {
   const { gl, invalidate } = useThree();
   const dragging = useRef(false);
@@ -39,7 +41,8 @@ export function useFirstPersonInput() {
     };
     const isTyping = (e: KeyboardEvent) => (e.target as HTMLElement)?.tagName === 'INPUT';
     const kd = (e: KeyboardEvent) => {
-      if (isTyping(e)) return;
+      // 걷기·돌기 키만 기억 (Meta·Alt처럼 OS가 keyup을 가로채는 키가 남아 계속 그리는 일이 없게)
+      if (isTyping(e) || !MOVE_KEYS.has(e.code)) return;
       keys.current.add(e.code);
       if (e.code.startsWith('Arrow')) e.preventDefault();
     };

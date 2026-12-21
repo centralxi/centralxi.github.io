@@ -1,6 +1,7 @@
 // 단지 안 시설 (분양 배치도 판독, 참고·추정): 어린이놀이터·주민운동시설·휴게소(정자)·중앙광장·연못·보행로.
 // 위치는 배치도 → 장면 아핀 변환(오차 약 4 m), 형태(놀이기구·운동기구·정자)는 표현용 단순 입체. 단지 안 나무도 표현용.
-import { groundAt } from '../domain/terrace';
+import { groundAt, stepLineX } from '../domain/terrace';
+import { STAIR_RUN, STAIRS } from '../domain/walk';
 import { drapeOnGround } from './Terrace';
 import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -9,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import facilities from '../data/facilities.json';
 import { COMPLEX_BOUNDARY, DONGS, type XZ } from '../domain/model';
-import { COMMUNITY_CENTER } from '../domain/communityCenter';
+import { COMMUNITY_CENTERS } from '../domain/communityCenter';
 import { CommunityCenter } from './CommunityCenter';
 import { areaGeometry, inside, ribbon } from './Environment';
 import type { LayerProps } from './layers';
@@ -155,7 +156,10 @@ function complexTrees(): XZ[] {
       if (PATHS.some((p) => near(px, pz, p.path, p.width / 2 + 2.5))) continue;
       if (AREAS.some((a) => inside(px, pz, a.ring) || near(px, pz, [...a.ring, a.ring[0]], 2.5))) continue;
       if (inside(px, pz, OPEN_LAWN)) continue;
-      if (inside(px, pz, COMMUNITY_CENTER.ring) || near(px, pz, COMMUNITY_CENTER.front, 4)) continue;
+      if (COMMUNITY_CENTERS.some((c) => inside(px, pz, c.ring) || near(px, pz, c.front, 4))) continue;
+      // 옹벽 가장자리·계단 위에는 심지 않음
+      if (Math.abs(px - stepLineX(pz)) < 3) continue;
+      if (STAIRS.some((s) => Math.abs(pz - s.z) < s.width / 2 + 2 && px > stepLineX(pz) - STAIR_RUN - 2 && px < stepLineX(pz) + 2)) continue;
       if (SPOTS.some((sp) => Math.hypot(px - sp.center[0], pz - sp.center[1]) < Math.max(...sp.size) / 2 + 3)) continue;
       out.push([px, pz]);
     }

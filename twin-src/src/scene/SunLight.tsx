@@ -48,9 +48,12 @@ export function SunLight({
   const k = THREE.MathUtils.smoothstep(sun.altitude, -2, 12);
   const sky = useMemo(() => skyColor(sun.altitude), [sun.altitude]);
 
+  const invalidate = useThree((s) => s.invalidate);
+  // 필요할 때만 그리는 모드: 효과에서 바꾼 값은 다음 프레임을 직접 요청해야 화면에 나옴
   useEffect(() => {
     scene.background = sky;
-  }, [scene, sky]);
+    invalidate();
+  }, [scene, sky, invalidate]);
 
   const center = focus?.center ?? [0, 0, 0];
   const extent = focus?.extent ?? SHADOW_EXTENT;
@@ -68,6 +71,7 @@ export function SunLight({
     l.shadow.normalBias = focus ? 0.03 : 0.6;
     l.shadow.bias = focus ? -0.0002 : -0.0004;
     l.shadow.needsUpdate = true;
+    invalidate();
   }, [center[0], center[1], center[2], extent, focus, shadowMapSize]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -140,13 +144,15 @@ export function SkyDome({ altitude }: { altitude: number }) {
       }),
     [],
   );
+  const invalidate = useThree((s) => s.invalidate);
   useEffect(() => () => mat.dispose(), [mat]);
   useEffect(() => {
     const base = skyColor(altitude);
     const day = THREE.MathUtils.smoothstep(altitude, 5, 30);
     mat.uniforms.bottom.value.copy(base).lerp(new THREE.Color('#d6e6f3'), day);
     mat.uniforms.top.value.copy(base).lerp(new THREE.Color('#1f5fc4'), day * 0.95);
-  }, [altitude, mat]);
+    invalidate();
+  }, [altitude, mat, invalidate]);
   const camera = useThree((s) => s.camera);
   const ref = useRef<THREE.Mesh>(null);
   // 카메라를 따라다녀 끝이 보이지 않게

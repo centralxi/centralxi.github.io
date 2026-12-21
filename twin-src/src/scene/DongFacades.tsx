@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { DONGS } from '../domain/model';
 import type { XZ } from '../domain/model';
-import { ACCENT_END, COMPLEX_SCHEMES, complexFacadeTexture, roofGeometry, wallGeometry } from './facades';
+import { ACCENT_END, COMPLEX_SCHEMES, complexFacadeTexture, releaseComplexFacadeTextures, roofGeometry, wallGeometry } from './facades';
 
 /** 동 긴 축 양 끝 구간: 끝 마감 경계에서 외벽 변을 잘라(점 추가) 한 변이 몸체·끝 마감에 걸치지 않게 하고, 끝 부분 판정 함수를 준다 */
 export function splitEnds(fp: XZ[]) {
@@ -49,14 +49,15 @@ export function DongFacades({ hiddenDong }: { hiddenDong: number | null }) {
     [],
   );
   useEffect(
-    () => () =>
+    () => () => {
       items.forEach((i) => {
         i.wall.dispose();
         i.end.dispose();
         i.roof.dispose();
-        i.map.dispose();
-        i.endMap.dispose();
-      }),
+      });
+      // 무늬는 캐시에서 나눠 쓰는 것이라 캐시째 비운다 (다시 마운트되면 새로 만듦)
+      releaseComplexFacadeTextures();
+    },
     [items],
   );
   return (

@@ -53,27 +53,47 @@ const BOX = [Math.min(...BX) - WALK_MARGIN, Math.max(...BX) + WALK_MARGIN, Math.
 const PONDS = (facilities.areas as unknown as { kind: string; ring: XZ[] }[]).filter((a) => a.kind === 'pond').map((a) => a.ring);
 const BODY = 0.4; // m, 몸 반지름 (벽에서 띄우는 거리)
 
-/** 두 단을 오가는 계단 (배치도 판독, 위치·폭 추정): 북쪽 105동·101동 사이 비탈길, 중앙광장 주민공동시설 북쪽 끝, 남쪽 보행로 끝 계단 */
-export const STAIRS: { at: XZ; r: number }[] = [
-  { at: [-6.5, -68], r: 7 },
-  { at: [-1.5, -53], r: 5 },
-  { at: [-16, 74], r: 6 },
+/** 두 단을 오가는 계단 (배치도 판독, 위치·폭 추정): 북쪽 105동·101동 사이 비탈길, 중앙광장 주민공동시설 북쪽 끝,
+ *  주민공동시설 두 띠 사이(광장 남동쪽). 낮은 단 쪽에 놓여 단차선(옹벽 위)에서 끝남: 동서로 STAIR_RUN, 남북으로 width */
+export const STAIR_RUN = 9; // m, 계단 수평 길이 (단차선 서쪽으로)
+export const STAIRS: { z: number; width: number }[] = [
+  { z: -68, width: 8 },
+  { z: -52, width: 6 },
+  { z: 72, width: 8 },
 ];
-const STAIR_RUN = 9; // m, 계단 수평 길이 (단차선 양쪽으로 반씩)
+
+/** 계단 영역 안이면 그 계단, 아니면 null */
+function stairAt(x: number, z: number) {
+  for (const s of STAIRS) if (Math.abs(z - s.z) < s.width / 2 && x >= stepLineX(z) - STAIR_RUN - 0.01 && x <= stepLineX(z) + 0.01) return s;
+  return null;
+}
 
 /** 걷는 지면 높이: 계단 안에서는 단차선에서 떨어진 거리에 따라 0 → 단차로 이어지고, 밖에서는 두 단 중 하나 */
 export function walkGround(x: number, z: number): number {
-  for (const s of STAIRS)
-    if (Math.hypot(x - s.at[0], z - s.at[1]) < s.r) {
-      const t = Math.min(1, Math.max(0, (x - stepLineX(z) + STAIR_RUN / 2) / STAIR_RUN));
-      return t * TERRACE_STEP;
-    }
+  if (stairAt(x, z)) {
+    const t = Math.min(1, Math.max(0, (x - stepLineX(z) + STAIR_RUN) / STAIR_RUN));
+    return t * TERRACE_STEP;
+  }
   return groundAt(x, z);
 }
 
-/** 한 걸음 이동이 가능한지: 갈 자리에 설 수 있고, 지면이 갑자기 0.5 m 넘게 바뀌지 않음(옹벽에서 뛰어내리거나 기어오르지 않음) */
+const SUB_STEP = 0.25; // m
+const MAX_RISE = 0.5; // m, 한 번(SUB_STEP)에 오를 수 있는 높이
+
+/**
+ * 한 걸음 이동이 가능한지: 갈 자리에 설 수 있고, 지면이 갑자기 바뀌지 않음(옹벽에서 뛰어내리거나 기어오르지 않음).
+ * 빠른 걸음(4×·Shift)·낮은 프레임에서 한 걸음이 길어도 계단 경사에 걸리지 않게 SUB_STEP 간격으로 나눠 본다.
+ */
 export function canStep(x0: number, z0: number, x1: number, z1: number): boolean {
-  return canWalk(x1, z1) && Math.abs(walkGround(x1, z1) - walkGround(x0, z0)) < 0.5;
+  if (!canWalk(x1, z1)) return false;
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / SUB_STEP));
+  let prev = walkGround(x0, z0);
+  for (let i = 1; i <= n; i++) {
+    const g = walkGround(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n);
+    if (Math.abs(g - prev) >= MAX_RISE) return false;
+    prev = g;
+  }
+  return true;
 }
 
 /** 서 있을 수 있는 자리: 단지(+주변 보도) 범위 안, 동 외곽선·연못·주민공동시설 밖 */

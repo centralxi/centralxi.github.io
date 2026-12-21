@@ -3,7 +3,9 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { XZ } from '../domain/model';
-import { groundAt, TERRACE_STEP, UPPER_RING } from '../domain/terrace';
+import { groundAt, stepLineX, TERRACE_STEP, UPPER_RING } from '../domain/terrace';
+import { STAIR_RUN, STAIRS } from '../domain/walk';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { areaGeometry } from './Environment';
 
 export const UPPER_GROUND_COLOR = '#9fbd7c';
@@ -25,7 +27,8 @@ function ringWall(ring: XZ[], y0: number, y1: number): THREE.BufferGeometry {
 
 /**
  * 바닥에 깐 얇은 면(길·잔디·놀이터 바닥)을 두 단 지면에 얹는다.
- * 삼각형을 변 길이 MAX 이하로 쪼갠 뒤, 삼각형마다 가운데 점의 지면 높이만큼 올린다 (단차선에서 세로로 늘어나지 않게).
+ * 단차선 가까이(가장 긴 변 길이 안)에 걸친 삼각형만 변 길이 MAX 이하로 쪼갠 뒤, 삼각형마다 가운데 점의 지면 높이만큼 올린다
+ * (단차선에서 세로로 늘어나지 않게). 단차선에서 먼 삼각형은 그대로 한 높이로.
  */
 export function drapeOnGround(g: THREE.BufferGeometry, max = 2.5): THREE.BufferGeometry {
   const src = g.index ? g.toNonIndexed() : g;
@@ -33,7 +36,11 @@ export function drapeOnGround(g: THREE.BufferGeometry, max = 2.5): THREE.BufferG
   const out: number[] = [];
   const tri = (a: number[], b: number[], c: number[]) => {
     const l = Math.max(Math.hypot(a[0] - b[0], a[2] - b[2]), Math.hypot(b[0] - c[0], b[2] - c[2]), Math.hypot(c[0] - a[0], c[2] - a[2]));
-    if (l > max) {
+    const da = a[0] - stepLineX(a[2]);
+    const db = b[0] - stepLineX(b[2]);
+    const dc = c[0] - stepLineX(c[2]);
+    const far = Math.sign(da) === Math.sign(db) && Math.sign(db) === Math.sign(dc) && Math.min(Math.abs(da), Math.abs(db), Math.abs(dc)) > l;
+    if (l > max && !far) {
       // 가장 긴 변을 반으로
       const m = (u: number[], v: number[]) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2, (u[2] + v[2]) / 2];
       const ab = Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -55,9 +62,38 @@ export function drapeOnGround(g: THREE.BufferGeometry, max = 2.5): THREE.BufferG
   return r;
 }
 
+const STEP_COUNT = 30; // 단 높이 약 17 cm (표현용)
+
+/** 계단: 낮은 단에서 단차선(옹벽 위)까지 올라가는 단들. 단마다 단차선 쪽 끝까지 이어진 덩어리를 쌓음 */
+function stairGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (const s of STAIRS) {
+    const z0 = s.z - s.width / 2;
+    const z1 = s.z + s.width / 2;
+    const l0 = stepLineX(z0);
+    const l1 = stepLineX(z1);
+    for (let k = 0; k < STEP_COUNT; k++) {
+      const off = STAIR_RUN - ((k + 1) * STAIR_RUN) / STEP_COUNT; // 이 단의 서쪽 끝 (단차선에서)
+      const quad: XZ[] = [[l0 - off - STAIR_RUN / STEP_COUNT, z0], [l0 + 0.05, z0], [l1 + 0.05, z1], [l1 - off - STAIR_RUN / STEP_COUNT, z1]];
+      const shape = new THREE.Shape(quad.map(([x, z]) => new THREE.Vector2(x, -z)));
+      const g = new THREE.ExtrudeGeometry(shape, { depth: ((k + 1) * TERRACE_STEP) / STEP_COUNT, bevelEnabled: false });
+      g.rotateX(-Math.PI / 2);
+      parts.push(g.toNonIndexed());
+      g.dispose();
+    }
+  }
+  const m = mergeGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  m.computeVertexNormals();
+  return m;
+}
+
 export function Terrace() {
-  const parts = useMemo(() => ({ top: areaGeometry(UPPER_RING, TERRACE_STEP + 0.05), wall: ringWall(UPPER_RING, 0, TERRACE_STEP + 0.05) }), []);
-  useEffect(() => () => { parts.top.dispose(); parts.wall.dispose(); }, [parts]);
+  const parts = useMemo(
+    () => ({ top: areaGeometry(UPPER_RING, TERRACE_STEP + 0.05), wall: ringWall(UPPER_RING, 0, TERRACE_STEP + 0.05), stairs: stairGeometry() }),
+    [],
+  );
+  useEffect(() => () => { parts.top.dispose(); parts.wall.dispose(); parts.stairs.dispose(); }, [parts]);
   return (
     <group>
       <mesh geometry={parts.top} receiveShadow>
@@ -65,6 +101,9 @@ export function Terrace() {
       </mesh>
       <mesh geometry={parts.wall} castShadow receiveShadow>
         <meshStandardMaterial color={WALL_COLOR} roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={parts.stairs} castShadow receiveShadow>
+        <meshStandardMaterial color="#d3cfc6" roughness={1} />
       </mesh>
     </group>
   );

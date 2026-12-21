@@ -73,19 +73,31 @@ function facadeTexture() {
 }
 
 export function CommunityCenter() {
+  // 외벽 무늬는 두 띠가 함께 씀
+  const map = useMemo(() => facadeTexture(), []);
+  useEffect(() => () => map.dispose(), [map]);
   return (
     <group>
       {COMMUNITY_CENTERS.map((c, i) => (
-        <CenterBlock key={i} c={c} seed={7 + i} />
+        <CenterBlock key={i} c={c} seed={7 + i} map={map} />
       ))}
     </group>
   );
 }
 
+/** 외벽선에서 안쪽(back 방향)으로 w m 들어간 선 */
+function inset(front: XZ[], back: XZ[], w: number): XZ[] {
+  return front.map((f, i) => {
+    const b = back[i];
+    const d = Math.hypot(b[0] - f[0], b[1] - f[1]) || 1;
+    return [f[0] + ((b[0] - f[0]) * w) / d, f[1] + ((b[1] - f[1]) * w) / d];
+  });
+}
+
 /** 낮은 단(광장) 쪽으로 낸 외벽 + 지붕(= 높은 단 지면) 가장자리 유리 난간·관목. 뒤쪽은 높은 단 흙 속이라 그리지 않음 */
-function CenterBlock({ c, seed }: { c: CenterStrip; seed: number }) {
+function CenterBlock({ c, seed, map }: { c: CenterStrip; seed: number; map: THREE.Texture }) {
   const parts = useMemo(() => {
-    const { front, back, ring } = c;
+    const { front, back } = c;
     const rail = strip(front, CC_HEIGHT, CC_HEIGHT + RAIL, 1);
     // 지붕 관목: 지붕 가운데 줄을 따라 (표현용)
     const shrubs: { at: XZ; r: number; c: number }[] = [];
@@ -106,35 +118,26 @@ function CenterBlock({ c, seed }: { c: CenterStrip; seed: number }) {
     shrub.computeBoundingSphere();
     return {
       facade: strip(front, 0, CC_HEIGHT, PANEL),
-      backWall: strip(back, 0, CC_HEIGHT, PANEL),
-      ends: strip([front[0], back[0]], 0, CC_HEIGHT, PANEL),
-      ends2: strip([front[front.length - 1], back[back.length - 1]], 0, CC_HEIGHT, PANEL),
-      roof: areaGeometry(ring, CC_HEIGHT + 0.05), // 높은 단 윗면과 같은 높이·색 (단차선이 외벽보다 0.3 m 안쪽이라 그 틈을 덮음)
+      // 지붕은 외벽과 단차선 사이 틈(0.3 m)만 덮는 0.4 m 띠, 높은 단 윗면보다 1 cm 낮게 (겹치는 0.1 m에서 깜빡이지 않게)
+      roof: areaGeometry([...front, ...inset(front, back, 0.4).reverse()], CC_HEIGHT + 0.04),
       rail,
       shrub,
-      map: facadeTexture(),
     };
   }, [c, seed]);
   useEffect(
     () => () => {
-      for (const g of [parts.facade, parts.backWall, parts.ends, parts.ends2, parts.roof, parts.rail]) g.dispose();
+      for (const g of [parts.facade, parts.roof, parts.rail]) g.dispose();
       parts.shrub.geometry.dispose();
       (parts.shrub.material as THREE.Material).dispose();
       parts.shrub.dispose();
-      parts.map.dispose();
     },
     [parts],
   );
   return (
     <group>
       <mesh geometry={parts.facade} castShadow receiveShadow>
-        <meshStandardMaterial map={parts.map} roughness={0.7} side={THREE.DoubleSide} />
+        <meshStandardMaterial map={map} roughness={0.7} side={THREE.DoubleSide} />
       </mesh>
-      {[parts.backWall, parts.ends, parts.ends2].map((g, i) => (
-        <mesh key={i} geometry={g} castShadow receiveShadow>
-          <meshStandardMaterial color="#b8b5ae" roughness={1} side={THREE.DoubleSide} />
-        </mesh>
-      ))}
       <mesh geometry={parts.roof} receiveShadow>
         <meshStandardMaterial color={UPPER_GROUND_COLOR} roughness={1} side={THREE.DoubleSide} />
       </mesh>

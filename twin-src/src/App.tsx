@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { binColor, SUN_BINS, VIEW_BINS } from './analysis/scales';
 import { unitIndex, useAnalysis } from './analysis/useAnalysis';
 import { DONG_BY_ID, findUnit, ORIGIN, type UnitRef } from './domain/model';
@@ -51,6 +51,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>(INITIAL.view ?? (INITIAL.unit ? 'units' : 'mass'));
   // 주소의 cam= 시점 (한 번만 적용; n이 바뀌면 다시 적용)
   const [shot, setShot] = useState<(CameraShot & { n: number }) | null>(INITIAL.cam ? { ...INITIAL.cam, n: 0 } : null);
+  const clearShot = useCallback(() => setShot(null), []);
   const selectDong = (id: number | null) => {
     setSelected(id);
     setSelectedUnit(null);
@@ -234,6 +235,7 @@ export default function App() {
         quality={quality}
         tools={tools}
         shot={shot}
+        onShotApplied={clearShot}
       />
       <ViewerToolbar tools={tools} canReset={!interior && !walk} />
       <header className="panel title">
