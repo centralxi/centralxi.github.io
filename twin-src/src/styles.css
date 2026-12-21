@@ -129,17 +129,7 @@ button.primary:disabled { opacity: 0.5; }
 .legend-bar { display: flex; gap: 2px; margin-top: 4px; }
 .legend-bar i { flex: 1; height: 8px; border-radius: 2px; }
 
-/* 터치 이동 버튼: 손가락 입력 기기에서만 */
-.walkpad { display: none; }
 @media (pointer: coarse) {
-  .walkpad {
-    display: grid; position: absolute; z-index: 25; left: 16px; bottom: 140px;
-    grid-template: 'a up b' 48px 'left c right' 48px 'd down e' 48px / 48px 48px 48px; gap: 4px;
-    touch-action: none; user-select: none; -webkit-user-select: none;
-  }
-  .walkpad button { font-size: 18px; padding: 0; background: rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
-  .walkpad button:active { background: #f0a830; color: #fff; }
-  .walkpad .up { grid-area: up; } .walkpad .down { grid-area: down; } .walkpad .left { grid-area: left; } .walkpad .right { grid-area: right; }
   button, .seg button { min-height: 32px; }
 }
 
@@ -171,7 +161,7 @@ button.primary:disabled { opacity: 0.5; }
 
   .legend { top: calc(var(--header-h, 150px) + 16px); bottom: auto; left: 8px; width: min(250px, calc(100% - 16px)); max-height: 40%; overflow: auto; }
   .legend h3 { font-size: 13px; }
-  .walkpad { bottom: calc(var(--time-h, 128px) + 76px); }
+  .app .joystick, .app .viewer-toolbar { bottom: calc(var(--time-h, 128px) + 76px); }
   .attribution { bottom: 2px; right: 8px; left: 8px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 }
 
@@ -180,3 +170,23 @@ button.primary:disabled { opacity: 0.5; }
 .unit-grid td.unit:focus-visible { outline: 2px solid #1d5fa8; outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .facility-label { font-size: 11px; background: rgba(40, 90, 60, 0.82); color: #fff; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+/* 시각 막대 + 하루 띠 */
+.time .slider { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; }
+.time .slider input[type='range'] { width: 100%; margin: 0; }
+.day-band { display: block; width: calc(100% - 16px); height: 6px; margin: 0 8px; border-radius: 3px; }
+.time .seg.speed button { padding: 2px 6px; font-size: 12px; }
+.sun-track .swatch { display: inline-block; width: 10px; height: 10px; background: #f08a1c; border-radius: 2px; vertical-align: -1px; }
+/* 화면 도구 */
+.viewer-toolbar { position: absolute; left: 12px; bottom: calc(var(--time-h, 128px) + 4px); display: flex; gap: 6px; z-index: 15; }
+.viewer-toolbar button { width: 36px; height: 36px; padding: 0; font-size: 17px; border-radius: 8px; background: rgba(255,255,255,.9); box-shadow: 0 1px 6px rgba(0,0,0,.18); }
+/* 조이스틱 (터치 기기에서만) */
+.joystick { display: none; }
+@media (pointer: coarse) {
+  .joystick { display: block; position: absolute; right: 16px; bottom: calc(var(--time-h, 128px) + 16px); width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(20, 30, 40, .35); border: 2px dashed rgba(255,255,255,.6); z-index: 15; touch-action: none; }
+  .joystick-knob { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 1px 6px rgba(0,0,0,.3); pointer-events: none; }
+}
+/* 단지 산책 */
+.walk-places { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.walk-places button { font-size: 12px; padding: 2px 6px; }
+

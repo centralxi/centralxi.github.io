@@ -5,12 +5,16 @@ import { DONG_BY_ID, findUnit, ORIGIN, type UnitRef } from './domain/model';
 import { interiorFrame, mirrorPlan, PLANS, spawnPoint } from './domain/unitInterior';
 import type { PoseStore } from './scene/FirstPersonRig';
 import type { InteriorView } from './scene/Viewer';
-import { WalkPad } from './ui/WalkPad';
+import { Joystick } from './ui/Joystick';
+import { WalkPanel } from './ui/WalkPanel';
+import { ViewerToolbar } from './ui/ViewerToolbar';
+import { WALK_PLACES, type WalkPose } from './domain/walk';
+import { SUN_SLOTS } from './analysis/unitAnalysis';
 import { InteriorPanel } from './ui/InteriorPanel';
 import type { UnitColorFn } from './scene/UnitCells';
 import { AnalysisLegend } from './ui/AnalysisLegend';
 import { LAYERS } from './scene/layers';
-import { Viewer, type ViewMode } from './scene/Viewer';
+import { Viewer, type ViewerTools, type ViewMode, type WalkView } from './scene/Viewer';
 import { dateToKstMinutes, dayTimes, KST_OFFSET_MIN, kstToDate, sunState } from './sun/sun';
 import { InfoPanel } from './ui/InfoPanel';
 import { SourcesDialog } from './ui/SourcesDialog';
@@ -40,6 +44,8 @@ export default function App() {
     return day ? m : 10 * 60;
   });
   const [playing, setPlaying] = useState(false);
+  const [playSpeed, setPlaySpeed] = useState(1);
+  const tools = useRef<ViewerTools | null>(null);
   const [selected, setSelected] = useState<number | null>(INITIAL.dong ?? null);
   const [selectedUnit, setSelectedUnit] = useState<UnitRef | null>(INITIAL.unit ?? null);
   const [viewMode, setViewMode] = useState<ViewMode>(INITIAL.view ?? (INITIAL.unit ? 'units' : 'mass'));
@@ -81,6 +87,20 @@ export default function App() {
       pose,
     };
   }, [inside]);
+  // 단지 산책 (사람 눈높이로 단지 안 걷기). 세대 내부 보기와 함께 켜지지 않음
+  const [walkOn, setWalkOn] = useState(false);
+  const [walkSpeed, setWalkSpeed] = useState(1);
+  const walkBase = useMemo(() => {
+    if (!walkOn) return null;
+    const p = WALK_PLACES[0];
+    const pose: WalkPose = { x: p.at[0], z: p.at[1], heading: p.heading, teleport: null };
+    return { start: { at: p.at, heading: p.heading }, pose };
+  }, [walkOn]);
+  const walk = useMemo<WalkView | null>(() => (walkBase ? { ...walkBase, speed: walkSpeed } : null), [walkBase, walkSpeed]);
+  const startWalk = () => {
+    setInside(null);
+    setWalkOn(true);
+  };
   const [layersOn, setLayersOn] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, l.defaultOn])));
   const [quality, setQuality] = useState(initialQuality);
 
@@ -121,14 +141,14 @@ export default function App() {
     let last = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      const dm = ((now - last) / 1000) * PLAY_MINUTES_PER_SECOND;
+      const dm = ((now - last) / 1000) * PLAY_MINUTES_PER_SECOND * playSpeed;
       last = now;
       setMinutes((m) => (m + dm) % 1440);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, playSpeed]);
 
   const dong = selected ? (DONG_BY_ID.get(selected) ?? null) : null;
 
@@ -155,6 +175,16 @@ export default function App() {
     // 계산 전에는 회색으로 (주택형 색과 혼동 방지)
     return analysisMode ? () => '#cfcac2' : null;
   }, [viewMode, analysis, analysisMode]);
+
+  // 시각 막대 아래 일조 띠: 고른(또는 들어가 있는) 세대의 거실 창 직사광 (평면도 창 기준 추정)
+  const trackUnit = inside?.unit ?? selectedUnit;
+  const sunTrack = useMemo(() => {
+    const r = analysis.rooms;
+    const i = trackUnit ? unitIndex(trackUnit) : -1;
+    if (!r || analysis.pending || i < 0 || r.living[i] < 0) return null;
+    const k = r.living[i];
+    return { label: `${DONG_BY_ID.get(trackUnit!.dong)?.registerName.value ?? ''} ${trackUnit!.ho}호 거실 창`, slots: r.slots.subarray(k * SUN_SLOTS, (k + 1) * SUN_SLOTS), total: r.total[k] };
+  }, [analysis, trackUnit]);
 
   // 좁은 화면 배치용: 제목·시각 패널 높이를 CSS 변수로
   const appRef = useRef<HTMLDivElement>(null);
@@ -185,8 +215,11 @@ export default function App() {
         unitColor={unitColor}
         layersOn={layersOn}
         interior={interior}
+        walk={walk}
         quality={quality}
+        tools={tools}
       />
+      <ViewerToolbar tools={tools} canReset={!interior && !walk} />
       <header className="panel title">
         <h1>위례자연앤센트럴자이 3D 디지털 트윈</h1>
         <span className="muted small">Phase 8 · 데이터 확인 상태 표기</span>
@@ -231,10 +264,17 @@ export default function App() {
             데이터 출처
           </button>
           <CopyLink />
+          {!walk && (
+            <button className="link" onClick={startWalk} title="사람 눈높이로 단지 안(놀이터·중앙광장 등)을 걸어 다니기">
+              단지 산책
+            </button>
+          )}
         </div>
         <UnitSearch onFound={selectUnit} />
       </header>
-      {interior && inside ? (
+      {walk ? (
+        <WalkPanel pose={walk.pose} speed={walkSpeed} onSpeed={setWalkSpeed} onExit={() => setWalkOn(false)} />
+      ) : interior && inside ? (
         <InteriorPanel
           view={interior}
           title={`${DONG_BY_ID.get(inside.unit.dong)!.registerName.value ?? ''} ${inside.unit.ho}호 내부`}
@@ -251,7 +291,10 @@ export default function App() {
         />
       ) : (
         <InfoPanel
-          onEnter={(u) => setInside({ unit: u, mirrored: false })}
+          onEnter={(u) => {
+            setWalkOn(false);
+            setInside({ unit: u, mirrored: false });
+          }}
           dong={dong}
           unit={selectedUnit}
           onSelectUnit={selectUnit}
@@ -261,12 +304,16 @@ export default function App() {
           minutes={minutes}
         />
       )}
-      {interior && <WalkPad pose={interior.pose} />}
+      {interior && <Joystick pose={interior.pose} />}
+      {walk && <Joystick pose={walk.pose} />}
       {analysisMode && !interior && <AnalysisLegend mode={viewMode} date={date} analysis={analysis} />}
       <TimeControls
         date={date}
         minutes={Math.floor(minutes)}
         playing={playing}
+        playSpeed={playSpeed}
+        onPlaySpeed={setPlaySpeed}
+        sunTrack={sunTrack}
         sun={sun}
         onDate={setDate}
         onMinutes={setMinutes}

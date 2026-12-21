@@ -15,6 +15,26 @@ import { Suspense } from 'react';
 import { CEILING_HEIGHT, type InteriorFrame, type UnitPlan } from '../domain/unitInterior';
 import { FirstPersonRig, type PoseStore } from './FirstPersonRig';
 import { UnitInterior } from './UnitInterior';
+import { WalkRig } from './WalkRig';
+import type { WalkPose } from '../domain/walk';
+import type { XZ } from '../domain/model';
+
+/** 단지 산책 (사람 눈높이로 걷기) */
+export interface WalkView {
+  start: { at: XZ; heading: number };
+  pose: WalkPose;
+  speed: number;
+}
+
+/** 화면 밖 도구 단추가 부르는 기능 */
+export interface ViewerTools {
+  /** 지금 화면을 PNG 데이터 주소로 */
+  capture: () => string;
+  /** 단지 보기 처음 시점으로 */
+  resetView: () => void;
+}
+
+const START_CAMERA: [number, number, number] = [260, 280, 420];
 
 export interface InteriorView {
   dongId: number;
@@ -43,7 +63,34 @@ interface Props {
   layersOn: Record<string, boolean>;
   /** 세대 내부 1인칭 보기 (켜지면 그 동은 숨기고 궤도 조작을 끈다) */
   interior: InteriorView | null;
+  walk: WalkView | null;
   quality: Quality;
+  tools: React.MutableRefObject<ViewerTools | null>;
+}
+
+/** 캔버스 안에서 화면 저장·시점 초기화 기능을 바깥에 건넨다 */
+function ToolsBridge({ tools }: { tools: React.MutableRefObject<ViewerTools | null> }) {
+  const { gl, scene, camera, invalidate } = useThree();
+  const controls = useThree((s) => s.controls) as OrbitControlsImpl | null;
+  useEffect(() => {
+    tools.current = {
+      capture: () => {
+        gl.render(scene, camera); // 그린 직후에 읽어야 빈 화면이 아님 (preserveDrawingBuffer 없이)
+        return gl.domElement.toDataURL('image/png');
+      },
+      resetView: () => {
+        if (!controls) return;
+        controls.target.set(0, 0, 0);
+        camera.position.set(...START_CAMERA);
+        controls.update();
+        invalidate();
+      },
+    };
+    return () => {
+      tools.current = null;
+    };
+  }, [gl, scene, camera, controls, invalidate, tools]);
+  return null;
 }
 
 function Ground() {
@@ -149,19 +196,20 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
   );
 }
 
-export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior, quality }: Props) {
+export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit, viewMode, unitColor, layersOn, interior, walk, quality, tools }: Props) {
   const hidden = interior?.dongId ?? null;
+  const firstPerson = !!interior || !!walk;
   return (
     <Canvas
       shadows
       // 필요할 때만 그린다(Phase 8): 단지 보기는 조작·상태 변화가 있을 때만, 세대 내부는 걷기·둘러보기 때문에 매 프레임
-      frameloop={interior ? 'always' : 'demand'}
+      frameloop={firstPerson ? 'always' : 'demand'}
       dpr={quality === 'low' ? 1 : [1, 2]}
       onCreated={({ gl, scene }) => {
         if (import.meta.env.DEV) Object.assign(window, { __twin: { gl, scene } }); // 개발 중 성능 확인용
       }}
-      camera={{ position: [260, 280, 420], fov: 40, near: 1, far: 6000 }}
-      onPointerMissed={() => !interior && onSelect(null)}
+      camera={{ position: START_CAMERA, fov: 40, near: 1, far: 6000 }}
+      onPointerMissed={() => !firstPerson && onSelect(null)}
       gl={{ antialias: true }}
       aria-label="단지 3D 모형. 끌어서 회전, 휠·두 손가락으로 확대. 동·세대는 호수 검색이나 정보 패널의 세대 표로도 고를 수 있음"
     >
@@ -176,8 +224,9 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
       />
       <Ground />
       <NorthArrow />
-      {interior ? (
-        // 창밖 풍경: 분석 색 대신 외벽 배색(조감도 참고·추정)과 옅은 대기 원근
+      <ToolsBridge tools={tools} />
+      {firstPerson ? (
+        // 창밖·산책 풍경: 분석 색 대신 외벽 배색(조감도 참고·추정)과 옅은 대기 원근
         <>
           <DongFacades hiddenDong={hidden} />
           <fog attach="fog" args={['#d3dde6', 400, 4500]} />
@@ -197,7 +246,7 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
         ))
       )}
       {LAYERS.filter((l) => layersOn[l.id]).map(({ id, Component }) => (
-        <Component key={id} selectedDong={selectedDong} inInterior={!!interior} />
+        <Component key={id} selectedDong={selectedDong} inInterior={firstPerson} />
       ))}
       {interior ? (
         <>
@@ -206,6 +255,8 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
           </Suspense>
           <FirstPersonRig plan={interior.plan} frame={interior.frame} start={interior.start} pose={interior.pose} />
         </>
+      ) : walk ? (
+        <WalkRig start={walk.start} pose={walk.pose} speed={walk.speed} />
       ) : (
         <FocusRig selectedDong={selectedDong} selectedUnit={selectedUnit} />
       )}

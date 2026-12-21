@@ -1,6 +1,7 @@
 // 단지 안 시설 (분양 배치도 판독, 참고·추정): 어린이놀이터·주민운동시설·휴게소(정자)·중앙광장·연못·보행로.
 // 위치는 배치도 → 장면 아핀 변환(오차 약 4 m), 형태(놀이기구·운동기구·정자)는 표현용 단순 입체. 단지 안 나무도 표현용.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -137,7 +138,15 @@ const GROUND: { key: string; color: string; order: number }[] = [
   { key: 'pond', color: '#5f9bbd', order: 9 },
 ];
 
+// 시설 이름은 높은 곳에서 내려다볼 때만 (낮은 시점에서는 HTML 이름표가 앞 건물 위로 떠 보여 헷갈림)
+const LABEL_MIN_HEIGHT = 260; // m
+
 export function ComplexFacilities({ inInterior }: LayerProps) {
+  const [high, setHigh] = useState(false);
+  useFrame(({ camera }) => {
+    const h = camera.position.y > LABEL_MIN_HEIGHT;
+    if (h !== high) setHigh(h);
+  });
   const { ground, props, trees } = useMemo(() => {
     const g: Record<string, THREE.BufferGeometry[]> = {};
     const add = (k: string, x: THREE.BufferGeometry | null) => x && (g[k] ??= []).push(x);
@@ -222,9 +231,9 @@ export function ComplexFacilities({ inInterior }: LayerProps) {
       )}
       <primitive object={trees.crown} castShadow />
       <primitive object={trees.trunk} />
-      {/* 시설 이름 (단지 보기에서만; 내부에서는 숨김 — 라벨을 내리지 않고 숨기는 이유는 DongLabels와 같음) */}
+      {/* 시설 이름 (단지 보기에서 높이 내려다볼 때만; 내리지 않고 숨기는 이유는 DongLabels와 같음) */}
       {[...SPOTS.map((s) => ({ label: s.label, at: s.center })), ...AREAS.filter((a) => a.kind !== 'paved').map((a) => ({ label: a.label, at: centroid(a.ring) }))].map((l, i) => (
-        <Html key={i} position={[l.at[0], 6, l.at[1]]} center zIndexRange={[9, 0]} style={{ pointerEvents: 'none', display: inInterior ? 'none' : undefined }}>
+        <Html key={i} position={[l.at[0], 6, l.at[1]]} center zIndexRange={[9, 0]} style={{ pointerEvents: 'none', display: inInterior || !high ? 'none' : undefined }}>
           <div className="facility-label">{l.label}</div>
         </Html>
       ))}
