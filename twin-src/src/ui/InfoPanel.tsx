@@ -5,6 +5,7 @@ import { REFERENCE, SUN_SLOTS, SUN_START_MIN, SUN_STEP_MIN, VIEW_RANGE } from '.
 import { unitIndex, type AnalysisState } from '../analysis/useAnalysis';
 import { analyzedRooms } from '../analysis/roomSun';
 import { Sheet } from './Sheet';
+import { arrangePage, GONGGO_PAGE, TYPE_PAGE } from '../domain/siteLinks';
 import { formatMinutes } from '../sun/sun';
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}` : `${min}분`);
@@ -278,6 +279,10 @@ function UnitCard({
         </dd>
         <UnitAnalysis unit={unit} analysis={analysis} date={date} minutes={minutes} />
       </dl>
+      <p className="site-links small">
+        분양 당시 자료: <a href={TYPE_PAGE[u.type]}>{t.label} 평면도</a> · <a href={arrangePage(dong.id)}>동호수 배치도 ({dong.name})</a> ·{' '}
+        <a href={GONGGO_PAGE}>입주자모집공고</a>
+      </p>
       <p className="small muted">
         3D의 세대 위치는 단지 배치도의 라인 번호 위치로 동 외곽선을 나눈 추정 영역입니다(코어·계단실 포함, 실제 세대 경계 아님).
       </p>

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { UNIT_TYPES } from '../data/dongs';
 import { INTERIOR_ASSUMPTIONS, PLAN_INFO } from '../domain/unitInterior';
 import type { InteriorView } from '../scene/Viewer';
+import { TYPE_PAGE } from '../domain/siteLinks';
 
 /** 실내 보기 패널: 미니맵(클릭 = 이동), 좌우 반전, 나가기, 가정 */
 export function InteriorPanel({
@@ -109,7 +110,9 @@ export function InteriorPanel({
             <li key={a}>{a}</li>
           ))}
         </ul>
-        <div className="muted">출처: {PLAN_INFO.source}</div>
+        <div className="muted">
+          출처: {PLAN_INFO.source} · <a href={TYPE_PAGE[plan.type]}>분양 당시 평면도 쪽</a>
+        </div>
       </details>
     </Sheet>
   );

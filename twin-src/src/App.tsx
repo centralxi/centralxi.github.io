@@ -225,7 +225,9 @@ export default function App() {
       <ViewerToolbar tools={tools} canReset={!interior && !walk} />
       <header className="panel title">
         <h1>위례자연앤센트럴자이 3D 디지털 트윈</h1>
-        <span className="muted small">Phase 8 · 데이터 확인 상태 표기</span>
+        <span className="muted small">
+          Phase 8 · 데이터 확인 상태 표기 · <a href="/">분양 정보 홈</a>
+        </span>
         <div className="layers">
           <span className="seg" role="group" aria-label="보기">
             <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} aria-pressed={viewMode === 'mass'}>

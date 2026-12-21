@@ -584,3 +584,69 @@ div.gnb a:focus-visible, div.sidemenu a:focus-visible {
 	outline: 2px solid #1d5fa8;
 	outline-offset: 2px;
 }
+
+/* ---- 3D 트윈 연결 (2026) ---- */
+a.twin-top {
+	position: absolute;
+	top: 26px;
+	left: max(16px, calc(50% - 490px));
+	padding: 5px 10px;
+	font-size: 13px;
+	font-weight: bold;
+	color: #fff !important;
+	background: #f08a1c;
+	border-radius: 4px;
+}
+div.twin-box {
+	margin: 0 0 20px;
+	padding: 12px 16px;
+	line-height: 1.6;
+	border: 1px solid #b9d3ea;
+	background: #f2f8fd;
+}
+div.twin-box a.twin-go {
+	display: inline-block;
+	margin-right: 8px;
+	padding: 4px 12px;
+	font-weight: bold;
+	color: #fff !important;
+	background: #0b5fa5;
+	border-radius: 4px;
+}
+p.twin-links {
+	margin: 8px 0 0;
+	font-size: 13px;
+	line-height: 1.8;
+}
+p.twin-links a {
+	color: #0b5fa5 !important;
+	text-decoration: underline !important;
+}
+div.arrange-map {
+	position: relative;
+	display: inline-block;
+	line-height: 0;
+}
+div.arrange-map svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+div.arrange-map polygon {
+	fill: rgba(11, 95, 165, 0);
+	stroke: rgba(11, 95, 165, 0);
+	stroke-width: .4;
+	vector-effect: non-scaling-stroke;
+	cursor: pointer;
+}
+div.arrange-map a:hover polygon, div.arrange-map a:focus polygon {
+	fill: rgba(240, 138, 28, .35);
+	stroke: #f08a1c;
+	stroke-width: 2;
+}
+p.twin-hint {
+	margin: 6px 0 16px;
+	font-size: 13px;
+	color: #0b5fa5;
+}

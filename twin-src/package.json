@@ -16,6 +16,7 @@
     "fetch:env": "node scripts/fetch-env.mjs",
     "terrain": "python -I scripts/terrain_horizon.py",
     "lines": "node scripts/export-layout.mjs && python -I scripts/extract_siteplan_digits.py ../images/wj_arrange_img.jpg data/raw/siteplan_digits.json && python -I scripts/assign_siteplan_lines.py",
+    "site-data": "python -I scripts/export_site_data.py",
     "plans": "python -I scripts/unit_plan_scale.py .. && python -I scripts/extract_unit_plans.py .."
   },
   "dependencies": {

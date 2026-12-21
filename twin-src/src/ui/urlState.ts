@@ -3,6 +3,8 @@
 import { DONG_BY_ID, findUnit, parseUnitQuery, type UnitRef } from '../domain/model';
 import type { ViewMode } from '../scene/Viewer';
 import { WALK_PLACES } from '../domain/walk';
+import { TYPE_REPRESENTATIVE } from '../domain/siteLinks';
+import { UNIT_TYPES, type UnitType } from '../data/dongs';
 
 const MAX_WALK_PLACE = WALK_PLACES.length;
 
@@ -41,12 +43,15 @@ export function parseHash(hash: string): UrlState {
   if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d))) out.date = d;
   const t = p.get('t');
   if (t && /^\d{1,4}$/.test(t) && Number(t) < 1440) out.minutes = Number(t);
-  const u = p.get('u');
+  // #type=84: 주택형만 지정하면 그 주택형 대표 세대 안으로 (사이트 세대정보 쪽에서 오는 링크)
+  const ty = p.get('type');
+  const typeRef = !p.get('u') && ty && ty in UNIT_TYPES ? TYPE_REPRESENTATIVE[ty as UnitType] : null;
+  const u = p.get('u') ?? typeRef;
   const ref = u ? parseUnitQuery(u) : null;
   if (ref && findUnit(ref)) {
     out.unit = ref;
     out.dong = ref.dong;
-    if (p.get('in') === '1') {
+    if (p.get('in') === '1' || typeRef) {
       out.inside = true;
       if (p.get('m') === '1') out.mirrored = true;
     }

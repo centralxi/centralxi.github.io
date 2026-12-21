@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { sitePath } from '../domain/siteLinks';
 import { SOURCES, STATUS_LABEL, type Status } from '../data/provenance';
 
 const STATUS_DESC: Record<Status, string> = {
@@ -46,7 +47,15 @@ export function SourcesDialog({ onClose }: { onClose: () => void }) {
             <li key={id}>
               <strong>{s.title}</strong>
               <div className="small">
-                {s.publisher} · {s.date} · {s.location.startsWith('http') ? <a href={s.location} target="_blank" rel="noreferrer">{s.location}</a> : s.location}
+                {s.publisher} · {s.date} · {s.location.startsWith('http') ? (
+                  <a href={s.location} target="_blank" rel="noreferrer">
+                    {s.location}
+                  </a>
+                ) : sitePath(s.location) ? (
+                  <a href={sitePath(s.location)!}>{s.location}</a>
+                ) : (
+                  s.location
+                )}
               </div>
               <div className="small muted">{s.terms}</div>
             </li>
