@@ -5,6 +5,11 @@ import type { UnitType } from '../data/dongs';
 export const SITE_HOME = '/';
 export const GONGGO_PAGE = '/sales/gonggo.html';
 export const SUPPLY_PAGE = '/sales/supply.html';
+export const OVERVIEW_PAGE = '/business/overview.html';
+export const ARRANGE_PAGE = '/complex/arrange.html';
+export const EYEVIEW_PAGE = '/complex/eyeview.html';
+/** 분양 당시 중앙광장 그림 (조감도/투시도 쪽 넷째 탭) */
+export const SQUARE_PAGE = '/complex/eyeview.html#tabcon4';
 
 /** 주택형 → 분양 당시 세대정보(평면도) 쪽 */
 export const TYPE_PAGE: Record<UnitType, string> = {
@@ -40,8 +45,8 @@ export function arrangePage(dongId: number): string {
   return i >= 0 ? `/complex/arrange.html#tabcon${i + 1}` : '/complex/arrange.html';
 }
 
-/** 출처의 location 칸("/complex/arrange.html (images/…)")에서 사이트 쪽 경로만 */
+/** 출처의 location 칸("/complex/arrange.html (images/…)")에서 사이트 쪽 경로(쪽·PDF·그림)만 */
 export function sitePath(location: string): string | null {
-  const m = location.match(/^(\/[\w/.-]+\.html)/);
+  const m = location.match(/^(\/[\w/.-]+\.(?:html|pdf|jpe?g|png|gif))/);
   return m ? m[1] : null;
 }

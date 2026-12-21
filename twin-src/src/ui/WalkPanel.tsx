@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import facilities from '../data/facilities.json';
 import { COMPLEX_BOUNDARY, DONGS, type XZ } from '../domain/model';
 import { WALK_PLACES, type WalkPose } from '../domain/walk';
+import { ARRANGE_PAGE, SQUARE_PAGE } from '../domain/siteLinks';
 import { Sheet } from './Sheet';
 
 const SPOT_COLOR: Record<string, string> = { playground: '#cf8a62', fitness: '#6e9f86', rest: '#a07a55' };
@@ -111,6 +112,9 @@ export function WalkPanel({
       <p className="small">드래그: 둘러보기 · W A S D / ↑↓: 걷기 · ←→: 돌기 · Shift: 빠르게 · 지도 클릭: 이동</p>
       <p className="small muted">
         시설 위치는 분양 배치도를 판독한 값(참고·추정)이고 놀이기구·정자·나무 모양은 표현용입니다. 지면 높낮이는 평평하다고 가정했습니다.
+      </p>
+      <p className="small">
+        분양 당시 그림과 비교: <a href={SQUARE_PAGE}>중앙광장</a> · <a href={ARRANGE_PAGE}>단지 배치도</a>
       </p>
     </Sheet>
   );

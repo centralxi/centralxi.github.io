@@ -48,7 +48,9 @@ export function dayTimes(ymd: string, at: LatLon): DayTimes {
 }
 
 export function formatMinutes(min: number): string {
-  const h = Math.floor(min / 60);
-  const m = Math.round(min % 60);
+  // 먼저 분 단위로 반올림해야 59.6분이 "00:60"이 아니라 "01:00"이 된다
+  const total = ((Math.round(min) % 1440) + 1440) % 1440;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }

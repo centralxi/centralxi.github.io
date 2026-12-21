@@ -224,10 +224,11 @@ export default function App() {
       />
       <ViewerToolbar tools={tools} canReset={!interior && !walk} />
       <header className="panel title">
-        <h1>위례자연앤센트럴자이 3D 디지털 트윈</h1>
-        <span className="muted small">
-          Phase 8 · 데이터 확인 상태 표기 · <a href="/">분양 정보 홈</a>
-        </span>
+        <a className="home-link" href="/" title="위례센트럴자이 첫 화면(분양 당시 자료)으로">
+          ← 홈
+        </a>
+        <h1>위례센트럴자이 3D 단지</h1>
+        <span className="muted small">현재 단지명 위례자연앤센트럴자이 · 값마다 확인 상태 표기</span>
         <div className="layers">
           <span className="seg" role="group" aria-label="보기">
             <button className={viewMode === 'mass' ? 'active' : ''} onClick={() => setViewMode('mass')} aria-pressed={viewMode === 'mass'}>

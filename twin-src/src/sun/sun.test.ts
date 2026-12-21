@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProjection } from '../geo/projection';
-import { dayTimes, kstToDate, sunState } from './sun';
+import { dayTimes, formatMinutes, kstToDate, sunState } from './sun';
 
 const AT = { lat: 37.4729, lon: 127.1392 };
 
@@ -39,5 +39,14 @@ describe('좌표 변환', () => {
     const back = p.toLatLon(x, z);
     expect(back.lat).toBeCloseTo(AT.lat + 0.001, 9);
     expect(back.lon).toBeCloseTo(AT.lon + 0.001, 9);
+  });
+});
+
+describe('시각 표시', () => {
+  it('분을 먼저 반올림해 "HH:60"이 나오지 않음', () => {
+    expect(formatMinutes(59.6)).toBe('01:00');
+    expect(formatMinutes(892)).toBe('14:52');
+    expect(formatMinutes(1439.7)).toBe('00:00');
+    expect(formatMinutes(0)).toBe('00:00');
   });
 });

@@ -64,7 +64,8 @@ export function InteriorPanel({
         <span className="chip" style={{ background: UNIT_TYPES[plan.type].color }}>
           {UNIT_TYPES[plan.type].label}
         </span>{' '}
-        확장형 · {plan.width.toFixed(1)} × {plan.depth.toFixed(1)} m <span className="badge estimated">추정</span>
+        확장형 · {plan.width.toFixed(1)} × {plan.depth.toFixed(1)} m <span className="badge estimated">추정</span> ·{' '}
+        <a href={TYPE_PAGE[plan.type]}>분양 당시 평면도</a>
       </div>
       <svg className="minimap" viewBox={`0 0 ${W} ${H}`} width={W} height={H} onClick={teleport} role="img" aria-label="평면도 미니맵 (클릭하면 그 자리로 이동)">
         <image
@@ -111,7 +112,7 @@ export function InteriorPanel({
           ))}
         </ul>
         <div className="muted">
-          출처: {PLAN_INFO.source} · <a href={TYPE_PAGE[plan.type]}>분양 당시 평면도 쪽</a>
+          출처: {PLAN_INFO.source}
         </div>
       </details>
     </Sheet>

@@ -10,6 +10,22 @@ const DIST = 1500;
 
 const SHADOW_EXTENT = 550;
 
+/** 태양 고도(도)에 따른 하늘색: 밤 → 노을 → 낮 */
+export function skyColor(altitude: number): THREE.Color {
+  const k = THREE.MathUtils.smoothstep(altitude, -2, 12);
+  const t = THREE.MathUtils.smoothstep(Math.max(0, altitude), 0, 25);
+  const night = new THREE.Color('#1c2433');
+  const dusk = new THREE.Color('#e9b38a');
+  const day = new THREE.Color('#bcd6ee');
+  return k < 1 ? night.lerp(dusk, k) : dusk.lerp(day, t);
+}
+
+/** 1인칭 풍경의 대기 원근(안개) 색: 낮에는 옅은 회청색, 해가 지면 하늘색을 따라 어두워짐 */
+export function fogColor(altitude: number): string {
+  const k = THREE.MathUtils.smoothstep(altitude, -2, 12);
+  return skyColor(altitude).lerp(new THREE.Color('#d3dde6'), k).getStyle();
+}
+
 /** 태양 방향에 맞춘 평행광 + 하늘색/주변광. 태양이 지평선 아래면 그림자를 끈다. */
 /** focus: 실내 보기에서 그림자 범위를 세대 주변으로 좁혀 해상도를 높인다 */
 export function SunLight({
@@ -30,13 +46,7 @@ export function SunLight({
 
   // 지평선 근처에서 부드럽게 어두워지도록
   const k = THREE.MathUtils.smoothstep(sun.altitude, -2, 12);
-  const sky = useMemo(() => {
-    const night = new THREE.Color('#1c2433');
-    const dusk = new THREE.Color('#e9b38a');
-    const day = new THREE.Color('#bcd6ee');
-    const t = THREE.MathUtils.smoothstep(elev, 0, 25);
-    return k < 1 ? night.clone().lerp(dusk, k) : dusk.clone().lerp(day, t);
-  }, [k, elev]);
+  const sky = useMemo(() => skyColor(sun.altitude), [sun.altitude]);
 
   useEffect(() => {
     scene.background = sky;

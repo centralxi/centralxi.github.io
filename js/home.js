@@ -10,6 +10,12 @@
 
   /** "101동 1501호", "101-1501", "3201 1501", "3201동1501" → "3201-1501" (분양 당시 101~119동 = 대장 3201~3219동) */
   function toUnit(s) {
+    // 숫자만 붙여 쓴 경우: "1011501"·"101803" → 101 + 1501·803, "32011501"·"3201803" → 3201 + …
+    var digits = String(s).replace(/[\s-]/g, '');
+    if (/^\d{6,8}$/.test(digits)) {
+      var n = digits.indexOf('32') === 0 ? 4 : 3;
+      s = digits.slice(0, n) + ' ' + digits.slice(n);
+    }
     var m = String(s).replace(/\s+/g, ' ').match(/(\d{3,4})\s*동?\s*[- ]?\s*(\d{3,4})\s*호?/);
     if (!m) return null;
     var dong = Number(m[1]);
@@ -33,6 +39,10 @@
     location.href = '/twin/#v=unit&u=' + u;
   }
   go.addEventListener('click', submit);
+
+  // 첫 화면의 '일조 보기'를 올해 동지로 (3D 트윈의 동지 단추와 같은 12월 21일)
+  var sun = document.querySelector('a[href^="/twin/#v=sun&d="]');
+  if (sun) sun.setAttribute('href', '/twin/#v=sun&d=' + new Date().getFullYear() + '-12-21');
   q.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') submit();
   });

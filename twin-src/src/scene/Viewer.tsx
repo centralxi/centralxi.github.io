@@ -9,7 +9,7 @@ import { DongMesh } from './DongMesh';
 import { DongFacades } from './DongFacades';
 import { useOutlineGeometry } from './Extruded';
 import { LAYERS } from './layers';
-import { SunLight } from './SunLight';
+import { fogColor, SunLight } from './SunLight';
 import { UnitCells, type UnitColorFn } from './UnitCells';
 import { Suspense } from 'react';
 import { CEILING_HEIGHT, type InteriorFrame, type UnitPlan } from '../domain/unitInterior';
@@ -229,7 +229,7 @@ export function Viewer({ sun, selectedDong, onSelect, selectedUnit, onSelectUnit
         // 창밖·산책 풍경: 분석 색 대신 외벽 배색(조감도 참고·추정)과 옅은 대기 원근
         <>
           <DongFacades hiddenDong={hidden} />
-          <fog attach="fog" args={['#d3dde6', 400, 4500]} />
+          <fog attach="fog" args={['#d3dde6', 400, 4500]} color={fogColor(sun.altitude)} />
         </>
       ) : viewMode !== 'mass' ? (
         <UnitCells

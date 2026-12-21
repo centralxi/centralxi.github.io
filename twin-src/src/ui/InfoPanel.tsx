@@ -5,8 +5,11 @@ import { REFERENCE, SUN_SLOTS, SUN_START_MIN, SUN_STEP_MIN, VIEW_RANGE } from '.
 import { unitIndex, type AnalysisState } from '../analysis/useAnalysis';
 import { analyzedRooms } from '../analysis/roomSun';
 import { Sheet } from './Sheet';
-import { arrangePage, GONGGO_PAGE, TYPE_PAGE } from '../domain/siteLinks';
+import { ARRANGE_PAGE, arrangePage, EYEVIEW_PAGE, GONGGO_PAGE, OVERVIEW_PAGE, SUPPLY_PAGE, TYPE_PAGE } from '../domain/siteLinks';
 import { formatMinutes } from '../sun/sun';
+import { ALL_UNITS, COMPLEX_REGISTER as R, DONGS, REGISTER_FACILITIES_GROUND } from '../domain/model';
+import { VERDICT_LABEL, type FloorVerdict } from '../domain/floorCheck';
+import { FieldValue, sourceText } from './FieldValue';
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}` : `${min}분`);
 
@@ -82,7 +85,7 @@ function UnitAnalysis({ unit, analysis, date, minutes }: { unit: UnitRef; analys
             </table>
             <div className="small muted">
               평면도의 창 위치 기준(방 이름은 추정), {date}. 연속 = 09~15시, 총 = 08~16시. 참고 기준은 거실에 적용
-              {sun && sun.valid[i] ? ` · 외벽 한 점 기준(Phase 3): 연속 ${hm(sun.continuous[i])}` : ''}
+              {sun && sun.valid[i] ? ` · 외벽 한 점 기준: 연속 ${hm(sun.continuous[i])}` : ''}
             </div>
           </>
         ) : (
@@ -108,11 +111,8 @@ function UnitAnalysis({ unit, analysis, date, minutes }: { unit: UnitRef; analys
     </>
   );
 }
-import { ALL_UNITS, COMPLEX_REGISTER as R, DONGS, REGISTER_FACILITIES_GROUND } from '../domain/model';
-import { VERDICT_LABEL, type FloorVerdict } from '../domain/floorCheck';
 
 const VERDICT_MARK: Record<FloorVerdict, string> = { match: '✓', partial: '✓', ground: '–', mismatch: '✗', unknown: '?' };
-import { FieldValue, sourceText } from './FieldValue';
 
 function UnitGrid({ dong, selectedHo, onPick }: { dong: Dong; selectedHo: number | null; onPick: (ho: number) => void }) {
   const top = dong.topFloor.value ?? 0;
@@ -312,7 +312,9 @@ export function InfoPanel({
   if (!dong) {
     return (
       <Sheet className="info" label="단지 정보" collapsedByDefault>
-        <h2>위례자연앤센트럴자이</h2>
+        <h2>
+          위례센트럴자이 <span className="muted small">현재 이름 {R.bldNm}</span>
+        </h2>
         <p className="muted">
           {R.newPlatPlc} · {R.platPlc.replace('경기도 성남시 수정구 ', '')} · 위례지구 A2-2블록
         </p>
@@ -334,7 +336,11 @@ export function InfoPanel({
           <dt>사용승인</dt>
           <dd>{ymd(R.useAprDay)}</dd>
         </dl>
-        <p className="small muted">출처: 건축물대장 총괄표제부. 단지명은 대장상 "{R.bldNm}".</p>
+        <p className="small muted">출처: 건축물대장 총괄표제부. 단지명은 대장상 "{R.bldNm}", 2014년 분양 당시 이름은 위례센트럴자이.</p>
+        <p className="site-links small">
+          분양 당시 자료: <a href={OVERVIEW_PAGE}>사업개요</a> · <a href={ARRANGE_PAGE}>동호수 배치도</a> · <a href={EYEVIEW_PAGE}>조감도</a> ·{' '}
+          <a href={SUPPLY_PAGE}>공급안내</a> · <a href={GONGGO_PAGE}>입주자모집공고</a>
+        </p>
         <h3>지상 부대·복리시설 (대장 층별개요)</h3>
         <ul className="small facility-list">
           {REGISTER_FACILITIES_GROUND.map((f) => (
@@ -410,6 +416,9 @@ export function InfoPanel({
         </p>
       ))}
       <h3>동호수 구성</h3>
+      <p className="site-links small">
+        분양 당시 자료: <a href={arrangePage(dong.id)}>동호수 배치도 ({dong.name} 호수표)</a>
+      </p>
       <FloorCheckSummary dong={dong} />
       <UnitGrid
         dong={dong}
@@ -417,7 +426,7 @@ export function InfoPanel({
         onPick={(ho) => onSelectUnit({ dong: dong.id, ho })}
       />
       <p className="small muted">
-        출처: 층수·높이 건축물대장 표제부, 층별 면적 건축물대장 층별개요, 라인·주택형 동호수 배치도(분양 자료). 라인 번호는 호수 끝자리이며, 건물 내 실제 라인 위치는 아직 3D에 반영하지 않았습니다.{' '}
+        출처: 층수·높이 건축물대장 표제부, 층별 면적 건축물대장 층별개요, 라인·주택형 동호수 배치도(분양 자료). 라인 번호는 호수 끝자리이며, 3D의 라인 위치는 단지 배치도에 적힌 라인 번호 위치에서 옮긴 추정입니다.{' '}
         <a href={`https://www.openstreetmap.org/${dong.osmId}`} target="_blank" rel="noreferrer">
           OSM {dong.osmId}
         </a>

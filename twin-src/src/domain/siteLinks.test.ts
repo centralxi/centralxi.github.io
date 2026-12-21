@@ -19,6 +19,8 @@ describe('사이트 연동 주소', () => {
   it('출처 location에서 경로만', () => {
     expect(sitePath('/complex/arrange.html (images/wj_arrange_img.jpg)')).toBe('/complex/arrange.html');
     expect(sitePath('https://example.org')).toBeNull();
+    expect(sitePath('/download/wj_gonggo.pdf')).toBe('/download/wj_gonggo.pdf');
+    expect(sitePath('/images/wj_eyeview_img.jpg (투시도)')).toBe('/images/wj_eyeview_img.jpg');
   });
   it('#type=84 → 대표 세대 안으로, u가 있으면 u 우선', () => {
     const s = parseHash('#type=84');

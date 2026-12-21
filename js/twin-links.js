@@ -29,6 +29,7 @@
   box.appendChild(svg);
   var hint = document.createElement('p');
   hint.className = 'twin-hint';
-  hint.textContent = '그림의 동을 누르면 3D 단지에서 그 동을 엽니다. (분양 당시 101~119동 = 건축물대장 3201~3219동)';
-  box.parentNode.insertBefore(hint, box.nextSibling);
+  hint.textContent = '▼ 그림에서 흰 점선으로 둘러싼 동을 누르면 3D 단지에서 그 동을 엽니다. (분양 당시 101~119동 = 건축물대장 3201~3219동)';
+  var holder = box.parentNode.tagName === 'P' ? box.parentNode : box;
+  holder.parentNode.insertBefore(hint, holder);
 })();

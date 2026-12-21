@@ -207,7 +207,7 @@ div.notice_list table tfoot td {padding: 10px 0;  border-bottom: 1px solid #d6d6
 .notice_view table thead th {color:#00a886; font-weight:600; text-align:center; height:40px; line-height:40px;  border-bottom:1px solid #e2e2e2;}
 .notice_view table thead td { background:url(/images/notice_line.gif) no-repeat left bottom; padding:0 20px; color:#464646;  border-bottom:1px solid #e2e2e2;}
 .notice_view table tbody td {border-top:1px solid #b7b7b7;}
-.notice_view table tbody td .notice_data {color:#464646; padding:35px 50px; border-bottom:1pxp solid #e2e2e2; margin-bottom:30px; line-height:20px;}
+.notice_view table tbody td .notice_data {color:#464646; padding:35px 50px; border-bottom:1px solid #e2e2e2; margin-bottom:30px; line-height:20px;}
 .notice_view table tfoot th.prev { background:url(/images/arrow_up.gif) no-repeat 9px center; height:40px; line-height:40px; border-bottom:1px solid #e2e2e2; border-top:1px solid #b7b7b7;} 
 .notice_view table tfoot td.prev { height:40px; line-height:40px; background:url(/images/notice_line.gif) no-repeat left bottom; padding:0 20px; color:#464646;  border-bottom:1px solid #e2e2e2; border-top:1px solid #b7b7b7;}
 .notice_view table tfoot th.next {background:url(/images/arrow_dn.gif) no-repeat 9px center; height:40px; line-height:40px; border-bottom:1px solid #b7b7b7;} 
@@ -633,19 +633,22 @@ div.arrange-map svg {
 	height: 100%;
 }
 div.arrange-map polygon {
-	fill: rgba(11, 95, 165, 0);
-	stroke: rgba(11, 95, 165, 0);
-	stroke-width: .4;
+	fill: rgba(255, 255, 255, .15);
+	stroke: #fff;
+	stroke-width: 2;
+	stroke-dasharray: 5 3;
 	vector-effect: non-scaling-stroke;
 	cursor: pointer;
 }
 div.arrange-map a:hover polygon, div.arrange-map a:focus polygon {
 	fill: rgba(240, 138, 28, .35);
 	stroke: #f08a1c;
-	stroke-width: 2;
+	stroke-width: 3;
+	stroke-dasharray: none;
 }
 p.twin-hint {
-	margin: 6px 0 16px;
+	margin: 0 0 8px;
+	font-weight: bold;
 	font-size: 13px;
 	color: #0b5fa5;
 }
