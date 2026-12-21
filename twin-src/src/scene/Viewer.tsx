@@ -140,7 +140,7 @@ function FocusRig({ selectedDong, selectedUnit }: { selectedDong: number | null;
     <OrbitControls
       ref={controls}
       makeDefault
-      enableDamping
+      enableDamping={false} // 드래그를 멈추면 바로 멈춤 (관성 없음)
       maxPolarAngle={Math.PI / 2 - 0.05}
       minDistance={30}
       maxDistance={1500}
