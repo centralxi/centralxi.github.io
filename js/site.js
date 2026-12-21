@@ -57,3 +57,20 @@ function initTabs(tabContainerID, ext) {
 /* 각 쪽에 남아 있는 옛 호출 이름 */
 function initTabMenu(id) { initTabs(id, '.gif'); }
 function initTabMenuJpg(id) { initTabs(id, '.jpg'); }
+
+/* 그림 지도(area) 좌표를 줄어든 그림 크기에 맞춤 (2026) */
+(function () {
+  function fit() {
+    document.querySelectorAll('img[usemap]').forEach(function (img) {
+      var map = document.querySelector('map[name="' + img.getAttribute('usemap').slice(1) + '"]');
+      if (!map || !img.naturalWidth) return;
+      var k = img.clientWidth / img.naturalWidth;
+      map.querySelectorAll('area').forEach(function (a) {
+        if (!a.dataset.coords) a.dataset.coords = a.getAttribute('coords');
+        a.setAttribute('coords', a.dataset.coords.split(',').map(function (v) { return Math.round(v * k); }).join(','));
+      });
+    });
+  }
+  window.addEventListener('load', fit);
+  window.addEventListener('resize', fit);
+})();

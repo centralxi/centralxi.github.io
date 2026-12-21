@@ -2,7 +2,7 @@
    동 외곽선은 js/twin-data.js(3D 트윈 자료에서 생성, 그림 대비 %, 오차 약 4 m)에 있음. */
 (function () {
   var data = window.TWIN_DATA;
-  var img = document.querySelector('img[src$="/images/wj_arrange_img.jpg"]');
+  var img = document.querySelector('img[src$="/images/wj_arrange_img_web.jpg"], img[src$="/images/wj_arrange_img.jpg"]');
   if (!data || !img) return;
   var NS = 'http://www.w3.org/2000/svg';
   var box = document.createElement('div');
