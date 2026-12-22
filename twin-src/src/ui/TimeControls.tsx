@@ -124,7 +124,7 @@ export function TimeControls({ date, minutes, playing, playSpeed, onPlaySpeed, s
         </div>
       </div>
       <div className="time-now small">
-        <span>
+        <span className="time-status">
           {now !== null && (
             <>
               지금 <b>{now}</b> ·{' '}

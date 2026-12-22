@@ -26,7 +26,7 @@ export function Sheet({
   return (
     <aside className={`panel sheet ${className}${collapsed ? ' collapsed' : ''}`} aria-label={label}>
       <button className="sheet-toggle" aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)}>
-        {collapsed ? '▴ 펼치기' : '▾ 접기'}
+        {collapsed ? `▴ ${label}` : '▾ 숨기기'}
       </button>
       {children}
     </aside>

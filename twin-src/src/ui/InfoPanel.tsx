@@ -355,7 +355,12 @@ export function InfoPanel({
     );
   }
   return (
-    <Sheet className="info" label="동·세대 정보" resetKey={`${dong.id}-${unit?.ho ?? ''}`} collapsedByDefault>
+    <Sheet
+      className="info"
+      label={unit && unit.dong === dong.id ? `${dong.registerName.value ?? dong.name} ${unit.ho}호` : (dong.registerName.value ?? dong.name)}
+      resetKey={`${dong.id}-${unit?.ho ?? ''}`}
+      collapsedByDefault
+    >
       <button className="close" onClick={onClose} aria-label="닫기">
         ×
       </button>

@@ -57,7 +57,7 @@ export function InteriorPanel({
   };
 
   return (
-    <Sheet className="interior-panel" label="세대 내부 둘러보기" collapsedByDefault>
+    <Sheet className="interior-panel" label={title} collapsedByDefault>
       <div className="row">
         <h2>{title}</h2>
         <button onClick={onExit}>나가기 (Esc)</button>
