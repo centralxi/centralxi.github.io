@@ -1,6 +1,6 @@
 // 걷기 보기(실내·단지 산책) 동안 카메라 근거리 평면·시야각을 사람 눈높이용으로 바꾸고, 나갈 때 위치·방향과 함께 되돌린다.
 // 확대·축소는 걸어서 다가가는 대신 시야각을 좁히고 넓힌다 (화면 도구 +/−, 마우스 휠·트랙패드 집기)
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -22,12 +22,15 @@ export function zoomFov(cam: THREE.PerspectiveCamera, factor: number) {
 export function useWalkCamera(near: number) {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
+  const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
+  const lastPortrait = useRef<boolean | null>(null);
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const saved = { near: cam.near, fov: cam.fov, pos: cam.position.clone(), quat: cam.quaternion.clone() };
     cam.near = near;
     cam.fov = walkStartFov(cam.aspect);
+    lastPortrait.current = cam.aspect < 1;
     cam.updateProjectionMatrix();
     return () => {
       cam.near = saved.near;
@@ -37,6 +40,16 @@ export function useWalkCamera(near: number) {
       cam.updateProjectionMatrix();
     };
   }, [camera, near]);
+  // 휴대폰 가로·세로 회전 시 시작 시야각을 방향에 맞게 다시 맞춤 (주소창 숨김 등 미세 높이 변화는 무시)
+  useEffect(() => {
+    const portrait = size.width < size.height;
+    if (lastPortrait.current === null || lastPortrait.current === portrait) return;
+    lastPortrait.current = portrait;
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.fov = walkStartFov(size.width / size.height);
+    cam.updateProjectionMatrix();
+    invalidate();
+  }, [camera, size.width, size.height, invalidate]);
   // 휠: 위로 굴리면 확대
   useEffect(() => {
     const el = gl.domElement;

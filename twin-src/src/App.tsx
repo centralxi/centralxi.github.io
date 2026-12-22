@@ -55,7 +55,10 @@ export default function App() {
     return day ? m : 10 * 60;
   });
   const [playing, setPlaying] = useState(false);
-  const [showOpts, setShowOpts] = useState(false); // 좁은 화면의 '설정' 펼침
+  const [showOpts, setShowOpts] = useState(false); // 표시 설정 펼침
+  const [chipOpenSignal, setChipOpenSignal] = useState(0);
+  const [chipHint, setChipHint] = useState<string | null>(null);
+  const clearChipHint = useCallback(() => setChipHint(null), []);
   const [playSpeed, setPlaySpeed] = useState(1);
   const tools = useRef<ViewerTools | null>(null);
   const [selected, setSelected] = useState<number | null>(INITIAL.dong ?? null);
@@ -278,21 +281,24 @@ export default function App() {
         <nav className="tabs" aria-label="보기">
           {TABS.map((t) => {
             const on = t.id === 'walk' ? !!walk : t.id === 'inside' ? !!interior : !walk && !interior && viewMode === t.id;
-            const disabled = t.id === 'inside' && !selectedUnit && !interior;
+            const needsUnit = t.id === 'inside' && !selectedUnit && !interior;
             return (
               <button
                 key={t.id}
-                className={on ? 'active' : ''}
+                className={on ? 'active' : needsUnit ? 'needs-unit' : ''}
                 aria-pressed={on}
-                disabled={disabled}
-                title={disabled ? '세대를 먼저 고르세요 (호수 검색 또는 세대 칸 누르기)' : t.title}
+                title={needsUnit ? '세대를 먼저 고르세요 (호수 검색 또는 세대 칸 누르기)' : t.title}
                 onClick={() => {
+                  setShowOpts(false);
                   if (t.id === 'walk') {
                     if (!walk) startWalk();
                   } else if (t.id === 'inside') {
                     if (!interior && selectedUnit) {
                       setWalkPlace(null);
                       setInside({ unit: selectedUnit, mirrored: false });
+                    } else if (needsUnit) {
+                      setChipHint('실내를 보려면 먼저 호수를 검색하거나 세대를 고르세요.');
+                      setChipOpenSignal((n) => n + 1);
                     }
                   } else {
                     setWalkPlace(null);
@@ -329,7 +335,14 @@ export default function App() {
           </div>
         )}
       </header>
-      <UnitChip dong={selected} unit={selectedUnit} onFound={searchUnit} />
+      <UnitChip
+        dong={selected}
+        unit={selectedUnit}
+        onFound={searchUnit}
+        openSignal={chipOpenSignal}
+        hint={chipHint}
+        onClearHint={clearChipHint}
+      />
       <ViewerToolbar tools={tools} orbit={!interior && !walk} />
       {walk ? (
         <WalkPanel pose={walk.pose} speed={walkSpeed} onSpeed={setWalkSpeed} onExit={() => setWalkPlace(null)} />
@@ -365,7 +378,7 @@ export default function App() {
       )}
       {interior && <Joystick pose={interior.pose} />}
       {walk && <Joystick pose={walk.pose} />}
-      {analysisMode && !interior && <AnalysisLegend mode={viewMode} date={date} analysis={analysis} />}
+      {analysisMode && !interior && !walk && <AnalysisLegend mode={viewMode} date={date} analysis={analysis} />}
       <TimeControls
         date={date}
         minutes={Math.floor(minutes)}
