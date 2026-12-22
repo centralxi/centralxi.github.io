@@ -1,7 +1,6 @@
 // 단지 안 시설 (분양 배치도 판독, 참고·추정): 어린이놀이터·주민운동시설·휴게소(정자)·중앙광장·연못·보행로.
 // 위치는 배치도 → 장면 아핀 변환(오차 약 4 m), 형태(놀이기구·운동기구·정자)는 표현용 단순 입체. 단지 안 나무도 표현용.
-import { groundAt, RAMP, stepLineX } from '../domain/terrace';
-import { STAIR_RUN, STAIRS } from '../domain/walk';
+import { groundAt, NORTH_RAMP, RAMP, stepLineX } from '../domain/terrace';
 import { drapeOnGround } from './Terrace';
 import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -105,6 +104,17 @@ function rest(w: number): [THREE.BufferGeometry, Mat][] {
   return out;
 }
 
+function nearPath(x: number, z: number, path: XZ[], r: number) {
+  return path.some((p, i) => {
+    const q = path[i + 1];
+    if (!q) return Math.hypot(x - p[0], z - p[1]) < r;
+    const dx = q[0] - p[0];
+    const dz = q[1] - p[1];
+    const t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t) < r;
+  });
+}
+
 /** 벚나무 줄 (표현용): 배치도에서 분홍 나무가 그려진 중앙광장 북쪽 둥근 보행로 양쪽 */
 function cherryTrees(): XZ[] {
   const p = PATHS.find((x) => x.label === '보행로');
@@ -123,6 +133,7 @@ function cherryTrees(): XZ[] {
         const x = ax + ((bx - ax) * d) / len + nx * off;
         const z = az + ((bz - az) * d) / len + nz * off;
         if (DONGS.some((f) => inside(x, z, f.footprint))) continue;
+        if (nearPath(x, z, NORTH_RAMP.path, NORTH_RAMP.width / 2 + 1.5)) continue;
         out.push([x, z]);
       }
   }
@@ -157,10 +168,10 @@ function complexTrees(): XZ[] {
       if (AREAS.some((a) => inside(px, pz, a.ring) || near(px, pz, [...a.ring, a.ring[0]], 2.5))) continue;
       if (inside(px, pz, OPEN_LAWN)) continue;
       if (COMMUNITY_CENTERS.some((c) => inside(px, pz, c.ring) || near(px, pz, c.front, 4))) continue;
-      // 옹벽 가장자리·계단·경사로 위에는 심지 않음
+      // 옹벽 가장자리·북/남 경사로 위에는 심지 않음
       if (px > RAMP.x0 - 2 && px < RAMP.x1 + 2 && pz > RAMP.z0 - 2 && pz < RAMP.z1 + 2) continue;
       if (Math.abs(px - stepLineX(pz)) < 3) continue;
-      if (STAIRS.some((s) => Math.abs(pz - s.z) < s.width / 2 + 2 && px > stepLineX(pz) - STAIR_RUN - 2 && px < stepLineX(pz) + 2)) continue;
+      if (near(px, pz, NORTH_RAMP.path, NORTH_RAMP.width / 2 + 2)) continue;
       if (SPOTS.some((sp) => Math.hypot(px - sp.center[0], pz - sp.center[1]) < Math.max(...sp.size) / 2 + 3)) continue;
       out.push([px, pz]);
     }

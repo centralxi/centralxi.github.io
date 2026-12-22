@@ -1,7 +1,7 @@
 // 단지 산책 (사람 눈높이로 단지 안 걷기): 출발 장소, 걸을 수 있는 자리
 import facilities from '../data/facilities.json';
 import { COMMUNITY_CENTERS } from './communityCenter';
-import { groundAt, RAMP, RAMP_MID, stepLineX, TERRACE_STEP } from './terrace';
+import { groundAt, NORTH_RAMP, RAMP, RAMP_MID, stepLineX, TERRACE_STEP } from './terrace';
 import { COMPLEX_BOUNDARY, DONGS, type XZ } from './model';
 
 export const WALK_EYE = 1.6; // m, 발 딛은 지면(walkGround) 위 눈높이
@@ -55,15 +55,42 @@ const BOX = [Math.min(...BX) - WALK_MARGIN, Math.max(...BX) + WALK_MARGIN, Math.
 const PONDS = (facilities.areas as unknown as { kind: string; ring: XZ[] }[]).filter((a) => a.kind === 'pond').map((a) => a.ring);
 const BODY = 0.4; // m, 몸 반지름 (벽에서 띄우는 거리)
 
-/** 두 단을 오가는 계단 (배치도 판독, 위치·폭 추정): 북쪽 105동·101동 사이 비탈길, 중앙광장 주민공동시설 북쪽 끝.
- *  낮은 단 쪽에 놓여 단차선(옹벽 위)에서 끝남: 동서로 STAIR_RUN, 남북으로 width. 남쪽 연결은 계단이 아니라 경사로(RAMP) */
-export const STAIR_RUN = 9; // m, 계단 수평 길이 (단차선 서쪽으로)
-export const STAIRS: { z: number; width: number }[] = [
-  { z: -68, width: 8 },
-  { z: -52, width: 6 },
-];
+// 북쪽 경사로 누적 거리 (시작 = 0 m, 끝 = TERRACE_STEP)
+const NORTH_CUM: number[] = (() => {
+  const out = [0];
+  for (let i = 1; i < NORTH_RAMP.path.length; i++) {
+    const [ax, az] = NORTH_RAMP.path[i - 1];
+    const [bx, bz] = NORTH_RAMP.path[i];
+    out.push(out[i - 1] + Math.hypot(bx - ax, bz - az));
+  }
+  return out;
+})();
+export const NORTH_RAMP_LENGTH = NORTH_CUM[NORTH_CUM.length - 1];
 
-/** 경사로 위 높이. 경사로 밖이면 null. 가운데 칸막이·서쪽 난간 자리는 NaN (설 수 없음) */
+/** 북쪽 경사로 위 높이. 경사로 밖이면 null */
+export function northRampGround(x: number, z: number): number | null {
+  if (x > stepLineX(z) + 0.05) return null;
+  const pts = NORTH_RAMP.path;
+  let bestD = Infinity;
+  let bestS = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, az] = pts[i];
+    const [bx, bz] = pts[i + 1];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (d < bestD) {
+      bestD = d;
+      bestS = NORTH_CUM[i] + Math.sqrt(l2) * t;
+    }
+  }
+  if (bestD > NORTH_RAMP.width / 2) return null;
+  return (bestS / NORTH_RAMP_LENGTH) * TERRACE_STEP;
+}
+
+/** 남쪽 경사로 위 높이. 경사로 밖이면 null. 가운데 칸막이 자리는 NaN (설 수 없음) */
 export function rampGround(x: number, z: number): number | null {
   const R = RAMP;
   if (x < R.x0 || x > R.x1 || z < R.z0 || z > R.z1) return null;
@@ -74,20 +101,12 @@ export function rampGround(x: number, z: number): number | null {
   return x < RAMP_MID ? t * half : TERRACE_STEP - t * half;
 }
 
-/** 계단 영역 안이면 그 계단, 아니면 null */
-function stairAt(x: number, z: number) {
-  for (const s of STAIRS) if (Math.abs(z - s.z) < s.width / 2 && x >= stepLineX(z) - STAIR_RUN - 0.01 && x <= stepLineX(z) + 0.01) return s;
-  return null;
-}
-
-/** 걷는 지면 높이: 계단 안에서는 단차선에서 떨어진 거리에 따라 0 → 단차로 이어지고, 밖에서는 두 단 중 하나 */
+/** 걷는 지면 높이: 북·남 경사로 안에서는 경사를 따라 0 → 단차로 이어지고, 밖에서는 두 단 중 하나 */
 export function walkGround(x: number, z: number): number {
   const r = rampGround(x, z);
   if (r !== null) return r;
-  if (stairAt(x, z)) {
-    const t = Math.min(1, Math.max(0, (x - stepLineX(z) + STAIR_RUN) / STAIR_RUN));
-    return t * TERRACE_STEP;
-  }
+  const nr = northRampGround(x, z);
+  if (nr !== null) return nr;
   return groundAt(x, z);
 }
 
@@ -96,7 +115,7 @@ const MAX_RISE = 0.5; // m, 한 번(SUB_STEP)에 오를 수 있는 높이
 
 /**
  * 한 걸음 이동이 가능한지: 갈 자리에 설 수 있고, 지면이 갑자기 바뀌지 않음(옹벽에서 뛰어내리거나 기어오르지 않음).
- * 빠른 걸음(4×·Shift)·낮은 프레임에서 한 걸음이 길어도 계단 경사에 걸리지 않게 SUB_STEP 간격으로 나눠 본다.
+ * 빠른 걸음(4×·Shift)·낮은 프레임에서 한 걸음이 길어도 경사에 걸리지 않게 SUB_STEP 간격으로 나눠 본다.
  */
 export function canStep(x0: number, z0: number, x1: number, z1: number): boolean {
   if (!canWalk(x1, z1)) return false;

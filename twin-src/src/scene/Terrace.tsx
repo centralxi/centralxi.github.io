@@ -3,8 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { XZ } from '../domain/model';
-import { groundAt, RAMP, RAMP_MID, stepLineX, TERRACE_STEP, UPPER_RING } from '../domain/terrace';
-import { STAIR_RUN, STAIRS } from '../domain/walk';
+import { groundAt, NORTH_RAMP, RAMP, RAMP_MID, stepLineX, TERRACE_STEP, UPPER_RING } from '../domain/terrace';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { areaGeometry } from './Environment';
 
@@ -62,30 +61,56 @@ export function drapeOnGround(g: THREE.BufferGeometry, max = 2.5): THREE.BufferG
   return r;
 }
 
-const STEP_COUNT = 30; // 단 높이 약 17 cm (표현용)
-
-/** 계단: 낮은 단에서 단차선(옹벽 위)까지 올라가는 단들. 단마다 단차선 쪽 끝까지 이어진 덩어리를 쌓음 */
-function stairGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (const s of STAIRS) {
-    const z0 = s.z - s.width / 2;
-    const z1 = s.z + s.width / 2;
-    const l0 = stepLineX(z0);
-    const l1 = stepLineX(z1);
-    for (let k = 0; k < STEP_COUNT; k++) {
-      const off = STAIR_RUN - ((k + 1) * STAIR_RUN) / STEP_COUNT; // 이 단의 서쪽 끝 (단차선에서)
-      const quad: XZ[] = [[l0 - off - STAIR_RUN / STEP_COUNT, z0], [l0 + 0.05, z0], [l1 + 0.05, z1], [l1 - off - STAIR_RUN / STEP_COUNT, z1]];
-      const shape = new THREE.Shape(quad.map(([x, z]) => new THREE.Vector2(x, -z)));
-      const g = new THREE.ExtrudeGeometry(shape, { depth: ((k + 1) * TERRACE_STEP) / STEP_COUNT, bevelEnabled: false });
-      g.rotateX(-Math.PI / 2);
-      parts.push(g.toNonIndexed());
-      g.dispose();
-    }
+/** 북쪽 굽은 경사로 (domain/terrace.ts NORTH_RAMP): 완만한 윗면 바닥 + 양옆 옹벽·난간 턱 */
+function northRampGeometry(): { floor: THREE.BufferGeometry; wall: THREE.BufferGeometry } {
+  const pts = NORTH_RAMP.path;
+  const half = NORTH_RAMP.width / 2;
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const total = cum[cum.length - 1];
+  const left: XZ[] = [];
+  const right: XZ[] = [];
+  const hs: number[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(pts.length - 1, i + 1)];
+    const norm = (x: number, z: number): XZ => {
+      const l = Math.hypot(x, z) || 1;
+      return [x / l, z / l];
+    };
+    const d0 = i > 0 ? norm(p[0] - a[0], p[1] - a[1]) : norm(b[0] - p[0], b[1] - p[1]);
+    const d1 = i < pts.length - 1 ? norm(b[0] - p[0], b[1] - p[1]) : d0;
+    const [nx, nz] = norm(-(d0[1] + d1[1]), d0[0] + d1[0]);
+    const cos = Math.max(0.5, nx * -d0[1] + nz * d0[0]);
+    const m = half / cos;
+    left.push([p[0] + nx * m, p[1] + nz * m]);
+    right.push([p[0] - nx * m, p[1] - nz * m]);
+    hs.push(0.06 + (cum[i] / total) * (TERRACE_STEP - 0.01)); // 0.06 m(낮은 단 위) → TERRACE_STEP + 0.05 m(높은 단과 같은 높이)
   }
-  const m = mergeGeometries(parts);
-  parts.forEach((p) => p.dispose());
-  m.computeVertexNormals();
-  return m;
+  const fPos: number[] = [];
+  const wPos: number[] = [];
+  const pushQuad = (arr: number[], a: [number, number, number], b: [number, number, number], c: [number, number, number], d: [number, number, number]) => {
+    arr.push(...a, ...b, ...c, ...a, ...c, ...d);
+  };
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [l0, l1, r0, r1] = [left[i], left[i + 1], right[i], right[i + 1]];
+    const [h0, h1] = [hs[i], hs[i + 1]];
+    // 윗면 (+y 법선)
+    pushQuad(fPos, [l0[0], h0, l0[1]], [l1[0], h1, l1[1]], [r1[0], h1, r1[1]], [r0[0], h0, r0[1]]);
+    // 양옆 옹벽 + 낮은 턱(0.35 m) — 경사로가 공중에 떠 보이지 않게 바닥(0 m)까지 채움
+    const c0 = h0 + (h0 > 0.4 ? 0.35 : 0);
+    const c1 = h1 + (h1 > 0.4 ? 0.35 : 0);
+    pushQuad(wPos, [l0[0], 0, l0[1]], [l1[0], 0, l1[1]], [l1[0], c1, l1[1]], [l0[0], c0, l0[1]]);
+    pushQuad(wPos, [r1[0], 0, r1[1]], [r0[0], 0, r0[1]], [r0[0], c0, r0[1]], [r1[0], c1, r1[1]]);
+  }
+  const make = (pos: number[]) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  return { floor: make(fPos), wall: make(wPos) };
 }
 
 /** x xa~xb, z za~zb 상자. 밑면 0, 윗면은 za에서 ha → zb에서 hb로 기움 */
@@ -124,12 +149,12 @@ function rampGeometry(): { floor: THREE.BufferGeometry; wall: THREE.BufferGeomet
 
 export function Terrace() {
   const parts = useMemo(
-    () => ({ top: areaGeometry(UPPER_RING, TERRACE_STEP + 0.05), wall: ringWall(UPPER_RING, 0, TERRACE_STEP + 0.05), stairs: stairGeometry(), ramp: rampGeometry() }),
+    () => ({ top: areaGeometry(UPPER_RING, TERRACE_STEP + 0.05), wall: ringWall(UPPER_RING, 0, TERRACE_STEP + 0.05), northRamp: northRampGeometry(), ramp: rampGeometry() }),
     [],
   );
   useEffect(
     () => () => {
-      for (const g of [parts.top, parts.wall, parts.stairs, parts.ramp.floor, parts.ramp.wall]) g.dispose();
+      for (const g of [parts.top, parts.wall, parts.northRamp.floor, parts.northRamp.wall, parts.ramp.floor, parts.ramp.wall]) g.dispose();
     },
     [parts],
   );
@@ -141,8 +166,11 @@ export function Terrace() {
       <mesh geometry={parts.wall} castShadow receiveShadow>
         <meshStandardMaterial color={WALL_COLOR} roughness={1} side={THREE.DoubleSide} />
       </mesh>
-      <mesh geometry={parts.stairs} castShadow receiveShadow>
-        <meshStandardMaterial color="#d3cfc6" roughness={1} />
+      <mesh geometry={parts.northRamp.floor} castShadow receiveShadow>
+        <meshStandardMaterial color="#d9d2c3" roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={parts.northRamp.wall} castShadow receiveShadow>
+        <meshStandardMaterial color={WALL_COLOR} roughness={1} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={parts.ramp.floor} castShadow receiveShadow>
         <meshStandardMaterial color="#d3cfc6" roughness={1} />

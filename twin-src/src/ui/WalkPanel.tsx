@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import facilities from '../data/facilities.json';
 import { COMPLEX_BOUNDARY, DONGS, type XZ } from '../domain/model';
+import { NORTH_RAMP } from '../domain/terrace';
 import { WALK_PLACES, type WalkPose } from '../domain/walk';
 import { ARRANGE_PAGE, SQUARE_PAGE } from '../domain/siteLinks';
 import { Sheet } from './Sheet';
@@ -79,6 +80,7 @@ export function WalkPanel({
         {(facilities.paths as unknown as { width: number; path: XZ[] }[]).map((p, i) => (
           <polyline key={i} points={p.path.map(px).join(' ')} fill="none" stroke="#d3cab9" strokeWidth={Math.max(1.5, p.width * s)} strokeLinejoin="round" />
         ))}
+        <polyline points={NORTH_RAMP.path.map(px).join(' ')} fill="none" stroke="#d9d2c3" strokeWidth={Math.max(1.5, NORTH_RAMP.width * s)} strokeLinejoin="round" />
         {(facilities.areas as unknown as { kind: string; ring: XZ[] }[]).map((a, i) => (
           <polygon key={i} points={poly(a.ring)} fill={a.kind === 'pond' ? '#5f9bbd' : a.kind === 'lawn' ? '#9cc27a' : '#c9c3b8'} />
         ))}
@@ -113,7 +115,7 @@ export function WalkPanel({
       </div>
       <p className="small">드래그: 둘러보기 · 두 손가락 집기·마우스 휠: 확대·축소 · W A S D / ↑↓: 걷기 · ←→: 돌기 · Shift: 빠르게 · 지도 클릭: 이동</p>
       <p className="small muted">
-        시설 위치는 분양 배치도를 판독한 값(참고·추정)이고 놀이기구·정자·나무 모양은 표현용입니다. 중앙광장 동쪽 주민공동시설(목재·유리 외벽, 지붕 정원)은 배치도 위치에 중앙광장 투시도 모양을 본뜬 것으로 높이·깊이는 가정입니다. 지면은 서쪽 6개 동·중앙광장이 한 층(5 m 가정) 낮은 두 단으로 두었고, 단 사이는 배치도의 계단 2곳(북쪽)과 남쪽 꺾인 경사로로만 오갈 수 있습니다(추정).
+        시설 위치는 분양 배치도를 판독한 값(참고·추정)이고 놀이기구·정자·나무 모양은 표현용입니다. 중앙광장 동쪽 주민공동시설(목재·유리 외벽, 지붕 정원)은 배치도 위치에 중앙광장 투시도 모양을 본뜬 것으로 높이·깊이는 가정입니다. 지면은 서쪽 6개 동·중앙광장이 한 층(5 m 가정) 낮은 두 단으로 두었고, 단 사이는 배치도의 북쪽 굽은 경사로(105동·104동 사이)와 남쪽 꺾인 경사로로만 오갈 수 있습니다(추정).
       </p>
       <p className="small">
         분양 당시 그림과 비교: <a href={SQUARE_PAGE}>중앙광장</a> · <a href={ARRANGE_PAGE}>단지 배치도</a>
